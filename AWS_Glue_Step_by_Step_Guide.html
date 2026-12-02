@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS Glue — คู่มือขั้นตอนการทำแบบละเอียด (Step-by-Step)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Sarabun:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b16; --bg2:#0c1324; --panel:#111a30; --panel2:#16213d; --line:#24314f;
+  --text:#e6ecf8; --muted:#9fb0cf; --dim:#6f7fa0;
+  --orange:#ff9900; --orange2:#ffb84d; --purple:#8c4fff; --violet:#b17cff;
+  --teal:#1fd1b2; --blue:#3fa9ff; --pink:#ff5c8a; --green:#3ddc84; --yellow:#ffd34d; --red:#ff6b6b;
+  --radius:16px;
+  --font:'Noto Sans Thai','Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.75;text-align:left;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.86em;background:#1b2747;color:#ffd9a0;padding:.1em .4em;border-radius:6px;word-break:break-word}
+h1,h2,h3,h4{line-height:1.45;margin:0}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;overflow:hidden;padding:72px 24px 90px;background:
+  radial-gradient(1200px 500px at 15% -10%,rgba(140,79,255,.45),transparent 60%),
+  radial-gradient(900px 500px at 95% 10%,rgba(255,153,0,.35),transparent 60%),
+  radial-gradient(800px 400px at 50% 120%,rgba(31,209,178,.25),transparent 60%),
+  linear-gradient(180deg,#0a1022,#070b16)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.hero-inner{position:relative;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.badge{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(255,153,0,.12);border:1px solid rgba(255,153,0,.45);color:var(--orange2);font-size:.85rem;font-weight:600}
+.hero h1{font-size:clamp(2.2rem,4.6vw,3.6rem);font-weight:800;margin:18px 0 10px;letter-spacing:-.5px}
+.hero h1 .grad{background:linear-gradient(90deg,var(--orange),#ffcf70 35%,var(--violet) 70%,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:1.12rem;color:#c7d3ec;max-width:640px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:.85rem;color:#d4def3}
+.hero-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;backdrop-filter:blur(6px)}
+.stat b{display:block;font-size:2rem;font-weight:800;line-height:1.3}
+.stat span{color:var(--muted);font-size:.9rem}
+.stat:nth-child(1) b{color:var(--orange)} .stat:nth-child(2) b{color:var(--violet)}
+.stat:nth-child(3) b{color:var(--teal)} .stat:nth-child(4) b{color:var(--blue)}
+
+/* ---------- LAYOUT ---------- */
+.layout{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:270px 1fr;gap:36px;padding:0 24px}
+nav.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;margin-top:-50px;background:rgba(17,26,48,.92);border:1px solid var(--line);border-radius:var(--radius);padding:18px 12px;backdrop-filter:blur(10px);z-index:5}
+nav.toc h4{font-size:.8rem;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;padding:0 10px 8px}
+nav.toc a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;color:var(--muted);font-size:.9rem;line-height:1.5}
+nav.toc a .n{flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#1a2643;font-size:.75rem;font-weight:700;color:var(--muted)}
+nav.toc a:hover{background:#18233f;text-decoration:none;color:var(--text)}
+nav.toc a.active{background:linear-gradient(90deg,rgba(255,153,0,.18),rgba(140,79,255,.12));color:#fff}
+nav.toc a.active .n{background:var(--orange);color:#111}
+.progress{height:4px;background:#1a2643;border-radius:4px;margin:10px 10px 4px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--violet))}
+main{padding:40px 0 80px;min-width:0}
+
+/* ---------- SECTIONS ---------- */
+section.sec{margin:0 0 64px;scroll-margin-top:20px}
+.sec-head{display:flex;gap:18px;align-items:center;margin-bottom:22px}
+.sec-num{flex:0 0 58px;height:58px;border-radius:18px;display:grid;place-items:center;font-weight:800;font-size:1.35rem;color:#111;background:linear-gradient(135deg,var(--orange),#ffcf70);box-shadow:0 10px 30px rgba(255,153,0,.25)}
+.sec-head h2{font-size:1.75rem;font-weight:800}
+.sec-head p{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.sec:nth-of-type(3n+2) .sec-num{background:linear-gradient(135deg,var(--purple),var(--violet));color:#fff;box-shadow:0 10px 30px rgba(140,79,255,.3)}
+.sec:nth-of-type(3n) .sec-num{background:linear-gradient(135deg,#0fb39a,var(--teal));box-shadow:0 10px 30px rgba(31,209,178,.25)}
+h3{font-size:1.25rem;font-weight:700;margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+h3::before{content:"";width:6px;height:22px;border-radius:4px;background:linear-gradient(var(--orange),var(--violet))}
+p{margin:0 0 14px}
+.card{background:linear-gradient(180deg,var(--panel),#0e1629);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:16px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:.25s}
+.mini:hover{transform:translateY(-3px);border-color:#3a4c78;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.mini .ic{font-size:1.6rem;line-height:1}
+.mini h4{font-size:1.02rem;margin:8px 0 6px}
+.mini p{color:var(--muted);font-size:.92rem;margin:0}
+.mini::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(rgba(255,153,0,.18),transparent 70%)}
+.src{font-size:.82rem;color:var(--dim);margin-top:6px}
+.src a{color:#7fb6ff}
+.verify{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:6px;background:rgba(255,211,77,.15);color:var(--yellow);border:1px solid rgba(255,211,77,.4);vertical-align:middle}
+.nonaws{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:6px;background:rgba(63,169,255,.15);color:var(--blue);border:1px solid rgba(63,169,255,.4)}
+
+/* steps */
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:14px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:14px 16px 14px 66px;margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:14px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:#1f2b4d;color:var(--orange2);border:1px solid #344670}
+ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:32px;top:52px;bottom:-14px;width:2px;background:linear-gradient(#344670,transparent)}
+ol.steps li b.t{color:#fff}
+ul.sub{margin:8px 0 0;padding-left:20px;color:#cdd8ef}
+ul.sub li{margin:3px 0}
+ul.clean{padding-left:20px} ul.clean li{margin:5px 0}
+
+/* callouts */
+.callout{display:flex;gap:14px;padding:16px 18px;border-radius:14px;margin:16px 0;border:1px solid}
+.callout .ci{font-size:1.4rem;line-height:1.3}
+.tip{background:rgba(31,209,178,.08);border-color:rgba(31,209,178,.35)}
+.warn{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.4)}
+.note{background:rgba(140,79,255,.08);border-color:rgba(140,79,255,.4)}
+.callout p{margin:0}
+
+/* tables */
+.tbl-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:560px}
+th{background:linear-gradient(90deg,#1c2850,#231d48);color:#fff;text-align:left;padding:12px 14px;font-weight:700;position:sticky;top:0}
+td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top;line-height:1.65}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tr:hover td{background:rgba(255,153,0,.05)}
+
+/* code */
+.code{position:relative;margin:16px 0;border-radius:14px;overflow:hidden;border:1px solid #2a3760;background:#0a0f1f}
+.code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#121a33;border-bottom:1px solid #2a3760;font-size:.8rem;color:var(--muted)}
+.code .bar i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.code .bar i:nth-child(1){background:#ff5f57}.code .bar i:nth-child(2){background:#febc2e}.code .bar i:nth-child(3){background:#28c840}
+.code .bar span{margin-left:8px;font-family:var(--mono)}
+.code .copy{margin-left:auto;background:#1f2b4d;border:1px solid #344670;color:#cfe;padding:3px 10px;border-radius:8px;font-family:var(--font);font-size:.78rem;cursor:pointer}
+.code .copy:hover{background:var(--orange);color:#111}
+pre{margin:0;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;color:#d6e2ff}
+.k{color:#ff9eda}.s{color:#a8e6a1}.c{color:#6d7fa8;font-style:italic}.f{color:#7fd3ff}.n2{color:#ffcf70}
+
+/* tabs */
+.tabs{margin:16px 0}
+.tabs .tb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-1px}
+.tabs .tb button{background:#121a33;border:1px solid #2a3760;border-bottom:none;color:var(--muted);padding:8px 16px;border-radius:10px 10px 0 0;font-family:var(--font);font-size:.88rem;cursor:pointer}
+.tabs .tb button.on{background:#0a0f1f;color:#fff;border-color:var(--orange)}
+.tabs .pane{display:none}.tabs .pane.on{display:block}
+.tabs .pane .code{margin-top:0;border-top-left-radius:0}
+
+/* diagram */
+.diagram{background:radial-gradient(800px 400px at 50% 0%,rgba(140,79,255,.12),transparent 70%),#0b1226;border:1px solid var(--line);border-radius:20px;padding:12px;margin:18px 0;overflow:auto}
+.diagram svg{display:block;width:100%;height:auto;min-width:760px}
+.flow-dash{stroke-dasharray:7 7;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* pipeline strip */
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}
+.strip .st{text-align:center;padding:14px 8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;position:relative;font-size:.85rem}
+@media (max-width:640px){.strip{grid-template-columns:repeat(2,1fr)}}
+.strip .st b{display:block;font-size:1.5rem}
+.strip .st small{color:var(--muted)}
+
+/* checklist */
+.check{list-style:none;padding:0;margin:0}
+.check li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);background:var(--panel);border-radius:12px;margin:8px 0;cursor:pointer;transition:.2s}
+.check li .box{flex:0 0 24px;height:24px;border-radius:7px;border:2px solid #3a4c78;display:grid;place-items:center;font-weight:800;color:#111;margin-top:2px}
+.check li.done{border-color:rgba(61,220,132,.5);background:rgba(61,220,132,.06)}
+.check li.done .box{background:var(--green);border-color:var(--green)}
+.check li.done .box::after{content:"✓"}
+.check li .dn{color:var(--muted);font-size:.88rem}
+.ck-bar{display:flex;align-items:center;gap:14px;margin:10px 0 4px}
+.ck-bar .track{flex:1;height:10px;background:#1a2643;border-radius:10px;overflow:hidden}
+.ck-bar .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--teal));transition:.4s}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.calc label{display:block;font-size:.88rem;color:var(--muted);margin:10px 0 4px}
+.calc input[type=range]{width:100%;accent-color:var(--orange)}
+.calc select{width:100%;background:#0a0f1f;color:#fff;border:1px solid #344670;border-radius:10px;padding:8px;font-family:var(--font)}
+.calc .out{background:linear-gradient(160deg,#1a1440,#0e1a33);border:1px solid #3a3f78;border-radius:18px;padding:20px}
+.calc .out .big{font-size:2.2rem;font-weight:800;color:var(--orange)}
+.calc .out .row{display:flex;justify-content:space-between;border-bottom:1px dashed #2e3a63;padding:6px 0;font-size:.92rem}
+.bars{display:flex;gap:12px;align-items:flex-end;height:120px;margin-top:14px}
+.bars div{flex:1;border-radius:8px 8px 0 0;position:relative;transition:height .4s}
+.bars div span{position:absolute;bottom:-24px;left:0;right:0;text-align:center;font-size:.75rem;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:30px 24px 50px;color:var(--dim);font-size:.88rem;text-align:center}
+.sources{columns:2;column-gap:28px;font-size:.86rem}
+.sources li{break-inside:avoid;margin:4px 0}
+
+.totop{position:fixed;right:22px;bottom:22px;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--orange),var(--violet));color:#fff;display:grid;place-items:center;font-size:1.3rem;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.3s;border:none;cursor:pointer}
+.totop.show{opacity:1;pointer-events:auto}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:1000px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:relative;margin-top:-40px;max-height:none}
+  .hero-inner{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .calc{grid-template-columns:1fr}
+  .sources{columns:1}
+}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;color:#111}
+  .hero{background:#1b1340;color:#fff}
+  nav.toc,.totop,.hero canvas{display:none}
+  .layout{grid-template-columns:1fr}
+  .card,.mini,ol.steps>li,.check li{background:#fff;border-color:#ccc;color:#111}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <canvas id="net"></canvas>
+  <div class="hero-inner">
+    <div>
+      <span class="badge">⚡ AWS Data Integration · คู่มือภาษาไทย</span>
+      <h1><span class="grad">AWS Glue</span><br>คู่มือขั้นตอนการทำแบบละเอียด</h1>
+      <p class="lead">ตั้งแต่สร้าง IAM Role, Data Catalog, Crawler, ETL Job, Orchestration, Data Quality จนถึง Monitoring, Cost, Security, IaC และตัวอย่าง Cross-Account Log Pipeline (THP-Core → THPOST-AWS-Data) แบบครบวงจร</p>
+      <div class="hero-meta">
+        <span class="chip">📘 อ้างอิงหลัก: AWS Official Docs</span>
+        <span class="chip">🧩 Glue 5.0 · Spark 3.5 · Python 3.11</span>
+        <span class="chip">📅 จัดทำ 2 ธันวาคม 2569</span>
+        <span class="chip">🏷️ YIP SA (IX)</span>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><b>16</b><span>หัวข้อ ครอบคลุมทุกขั้นตอน</span></div>
+      <div class="stat"><b>1 DPU</b><span>= 4 vCPU + 16 GB RAM</span></div>
+      <div class="stat"><b>$0.29</b><span>ต่อ DPU-ชั่วโมง (Flex, US East)</span></div>
+      <div class="stat"><b>Serverless</b><span>ไม่ต้องดูแล Cluster เอง</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<!-- ================= TOC ================= -->
+<nav class="toc" id="toc">
+  <h4>สารบัญ</h4>
+  <div class="progress"><i id="readbar"></i></div>
+  <a href="#s1"><span class="n">1</span>Glue คืออะไร & สถาปัตยกรรม</a>
+  <a href="#s2"><span class="n">2</span>เตรียมความพร้อม (Prerequisites)</a>
+  <a href="#s3"><span class="n">3</span>Database → Crawler → Athena</a>
+  <a href="#s4"><span class="n">4</span>Connections (JDBC / VPC)</a>
+  <a href="#s5"><span class="n">5</span>Visual ETL Job ใน Glue Studio</a>
+  <a href="#s6"><span class="n">6</span>เขียน Job Script (PySpark)</a>
+  <a href="#s7"><span class="n">7</span>Interactive Sessions & Local Dev</a>
+  <a href="#s8"><span class="n">8</span>Orchestration</a>
+  <a href="#s9"><span class="n">9</span>Data Quality (DQDL)</a>
+  <a href="#s10"><span class="n">10</span>Streaming ETL</a>
+  <a href="#s11"><span class="n">11</span>Monitoring & Troubleshooting</a>
+  <a href="#s12"><span class="n">12</span>Performance & Cost</a>
+  <a href="#s13"><span class="n">13</span>Security Best Practices</a>
+  <a href="#s14"><span class="n">14</span>Deployment & IaC</a>
+  <a href="#s15"><span class="n">15</span>ตัวอย่าง Cross-Account Pipeline</a>
+  <a href="#s16"><span class="n">16</span>Checklist & เลือกใช้เครื่องมือ</a>
+  <a href="#refs"><span class="n">📚</span>แหล่งอ้างอิง</a>
+</nav>
+
+<main>
+
+<!-- quick pipeline strip -->
+<div class="strip reveal">
+  <div class="st"><b>🔐</b>Setup<br><small>IAM · S3 · KMS</small></div>
+  <div class="st"><b>📚</b>Catalog<br><small>DB · Crawler</small></div>
+  <div class="st"><b>🔌</b>Connect<br><small>JDBC · VPC</small></div>
+  <div class="st"><b>⚙️</b>Job<br><small>Spark ETL</small></div>
+  <div class="st"><b>🔁</b>Orchestrate<br><small>Trigger · Workflow</small></div>
+  <div class="st"><b>✅</b>Quality<br><small>DQDL</small></div>
+  <div class="st"><b>📈</b>Monitor<br><small>CloudWatch</small></div>
+  <div class="st"><b>💰</b>Tune<br><small>Cost · Perf</small></div>
+  <div class="st"><b>🛡️</b>Secure<br><small>LF · KMS</small></div>
+  <div class="st"><b>🏗️</b>IaC<br><small>CLI · CFN</small></div>
+</div>
+
+<div class="callout note reveal"><div class="ci">ℹ️</div><p><b>หมายเหตุแหล่งข้อมูล:</b> เนื้อหาหลักมาจาก AWS Glue Developer Guide, API/CLI Reference, Glue Studio docs, AWS Big Data Blog, AWS Prescriptive Guidance และหน้า Glue Pricing ค่าที่เปลี่ยนบ่อย (เวอร์ชันล่าสุด, worker type ใหม่, ราคาแต่ละ Region, สถานะ Ray) มีป้าย <span class="verify">ตรวจสอบอีกครั้ง</span> ควรเช็กกับเอกสารล่าสุดก่อนใช้งานจริง ส่วนข้อมูลที่ไม่ใช่ของ AWS มีป้าย <span class="nonaws">non-AWS</span></p></div>
+
+<!-- ================= 1 ================= -->
+<section class="sec reveal" id="s1">
+  <div class="sec-head"><div class="sec-num">1</div><div><h2>AWS Glue คืออะไร — Components & Architecture</h2><p>Serverless data integration service: Catalog + ETL Engine + Orchestration/Governance</p></div></div>
+
+  <p>AWS Glue เป็นบริการ <b>Serverless Data Integration</b> แบ่งเป็น 3 ชั้นหลัก คือ (1) <b>Metadata layer</b> — Data Catalog และ Crawler (2) <b>Execution engine</b> — ETL Jobs แบบ Spark/Python/Ray, Interactive Sessions, Glue Studio และ (3) <b>Orchestration & Governance</b> — Triggers, Workflows, Data Quality, Sensitive Data Detection, Lake Formation</p>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1100 560" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans Thai, sans-serif">
+    <defs>
+      <linearGradient id="gO" x1="0" x2="1"><stop offset="0" stop-color="#ff9900"/><stop offset="1" stop-color="#ffcf70"/></linearGradient>
+      <linearGradient id="gP" x1="0" x2="1"><stop offset="0" stop-color="#6b2fe0"/><stop offset="1" stop-color="#b17cff"/></linearGradient>
+      <linearGradient id="gT" x1="0" x2="1"><stop offset="0" stop-color="#0fb39a"/><stop offset="1" stop-color="#1fd1b2"/></linearGradient>
+      <linearGradient id="gB" x1="0" x2="1"><stop offset="0" stop-color="#1f6fe0"/><stop offset="1" stop-color="#3fa9ff"/></linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb84d"/></marker>
+    </defs>
+    <!-- orchestration band -->
+    <rect x="20" y="14" width="1060" height="54" rx="14" fill="#1a1440" stroke="#4b3a9a"/>
+    <text x="40" y="47" fill="#d9c8ff" font-size="15" font-weight="700">🔁 Orchestration:</text>
+    <text x="190" y="47" fill="#c3b6ef" font-size="14">Triggers (Schedule / On-demand / Conditional / EventBridge) → Workflows / Blueprints · Step Functions · MWAA</text>
+
+    <!-- sources -->
+    <g>
+      <rect x="20" y="100" width="200" height="330" rx="16" fill="#0f1a33" stroke="#2b3d68"/>
+      <text x="120" y="128" text-anchor="middle" fill="#9fb0cf" font-size="13" font-weight="700">SOURCES</text>
+      <g font-size="13" fill="#e6ecf8">
+        <rect x="38" y="142" width="164" height="40" rx="10" fill="url(#gB)"/><text x="120" y="167" text-anchor="middle">🪣 Amazon S3 (raw)</text>
+        <rect x="38" y="192" width="164" height="40" rx="10" fill="#1f2b4d" stroke="#3fa9ff"/><text x="120" y="217" text-anchor="middle">🗄️ JDBC / RDS / On-prem</text>
+        <rect x="38" y="242" width="164" height="40" rx="10" fill="#1f2b4d" stroke="#3fa9ff"/><text x="120" y="267" text-anchor="middle">🟥 Amazon Redshift</text>
+        <rect x="38" y="292" width="164" height="40" rx="10" fill="#1f2b4d" stroke="#3fa9ff"/><text x="120" y="317" text-anchor="middle">🌊 Kinesis / MSK-Kafka</text>
+        <rect x="38" y="342" width="164" height="40" rx="10" fill="#1f2b4d" stroke="#3fa9ff"/><text x="120" y="367" text-anchor="middle">☁️ SaaS · Zero-ETL</text>
+      </g>
+    </g>
+
+    <!-- crawler -->
+    <rect x="270" y="110" width="170" height="70" rx="14" fill="url(#gT)" filter="url(#glow)"/>
+    <text x="355" y="140" text-anchor="middle" fill="#04241e" font-size="15" font-weight="800">🕷️ Crawler</text>
+    <text x="355" y="162" text-anchor="middle" fill="#04241e" font-size="12">+ Classifiers</text>
+
+    <!-- catalog -->
+    <rect x="490" y="96" width="290" height="100" rx="18" fill="url(#gO)" filter="url(#glow)"/>
+    <text x="635" y="130" text-anchor="middle" fill="#1a1000" font-size="17" font-weight="800">📚 Glue Data Catalog</text>
+    <text x="635" y="154" text-anchor="middle" fill="#2a1a00" font-size="12.5">Databases → Tables → Partitions</text>
+    <text x="635" y="174" text-anchor="middle" fill="#2a1a00" font-size="12.5">Connections · Schema Registry</text>
+
+    <!-- engine -->
+    <rect x="270" y="240" width="510" height="130" rx="18" fill="url(#gP)" filter="url(#glow)"/>
+    <text x="525" y="272" text-anchor="middle" fill="#fff" font-size="17" font-weight="800">⚙️ ETL Engine</text>
+    <g font-size="12.5" fill="#fff">
+      <rect x="292" y="288" width="108" height="32" rx="8" fill="rgba(255,255,255,.16)"/><text x="346" y="309" text-anchor="middle">Spark (glueetl)</text>
+      <rect x="410" y="288" width="118" height="32" rx="8" fill="rgba(255,255,255,.16)"/><text x="469" y="309" text-anchor="middle">Spark Streaming</text>
+      <rect x="538" y="288" width="104" height="32" rx="8" fill="rgba(255,255,255,.16)"/><text x="590" y="309" text-anchor="middle">Python shell</text>
+      <rect x="652" y="288" width="108" height="32" rx="8" fill="rgba(255,255,255,.16)"/><text x="706" y="309" text-anchor="middle">Ray (Z.2X)</text>
+    </g>
+    <text x="525" y="350" text-anchor="middle" fill="#efe6ff" font-size="12.5">+ Data Quality (DQDL) · Sensitive Data Detection · Job Bookmarks</text>
+
+    <!-- studio -->
+    <rect x="820" y="250" width="260" height="110" rx="16" fill="#151f3b" stroke="#8c4fff" stroke-dasharray="5 4"/>
+    <text x="950" y="280" text-anchor="middle" fill="#d9c8ff" font-size="14" font-weight="700">🎨 Authoring</text>
+    <text x="950" y="304" text-anchor="middle" fill="#c3b6ef" font-size="12.5">Glue Studio: Visual / Notebook</text>
+    <text x="950" y="324" text-anchor="middle" fill="#c3b6ef" font-size="12.5">Script editor · IDE · Docker</text>
+    <text x="950" y="344" text-anchor="middle" fill="#c3b6ef" font-size="12.5">Interactive Sessions</text>
+
+    <!-- targets -->
+    <rect x="270" y="410" width="510" height="64" rx="16" fill="#0f1a33" stroke="#1fd1b2"/>
+    <text x="525" y="436" text-anchor="middle" fill="#7ff0db" font-size="14.5" font-weight="700">🎯 Targets</text>
+    <text x="525" y="460" text-anchor="middle" fill="#cfeee8" font-size="12.5">S3 (Parquet · ORC · Iceberg · Hudi · Delta · S3 Tables) · Redshift · JDBC</text>
+
+    <!-- consumers -->
+    <rect x="820" y="410" width="260" height="64" rx="16" fill="#0f1a33" stroke="#3fa9ff"/>
+    <text x="950" y="436" text-anchor="middle" fill="#9fd2ff" font-size="14.5" font-weight="700">📊 Consumers</text>
+    <text x="950" y="460" text-anchor="middle" fill="#cfe4ff" font-size="12.5">Athena · Spectrum · EMR · QuickSight</text>
+
+    <!-- governance -->
+    <rect x="20" y="496" width="1060" height="50" rx="14" fill="#0c2421" stroke="#1d6b5d"/>
+    <text x="40" y="527" fill="#8ff0dc" font-size="15" font-weight="700">🛡️ Governance:</text>
+    <text x="180" y="527" fill="#b8e8de" font-size="14">IAM · Lake Formation · KMS Security Configurations · VPC Endpoints · CloudWatch · CloudTrail</text>
+
+    <!-- flows -->
+    <g stroke="#ffb84d" stroke-width="2.5" fill="none" marker-end="url(#ar)">
+      <path class="flow-dash" d="M220 162 L268 150"/>
+      <path class="flow-dash" d="M440 145 L488 145"/>
+      <path class="flow-dash" d="M220 260 L268 295"/>
+      <path class="flow-dash" d="M635 196 L635 238"/>
+      <path class="flow-dash" d="M820 305 L782 305"/>
+      <path class="flow-dash" d="M525 370 L525 408"/>
+      <path class="flow-dash" d="M780 442 L818 442"/>
+      <path class="flow-dash" d="M600 238 L600 200"/>
+    </g>
+    <circle class="pulse" cx="635" cy="146" r="150" fill="none" stroke="rgba(255,153,0,.12)" stroke-width="2"/>
+  </svg>
+  </div>
+
+  <h3>องค์ประกอบหลัก (Components)</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>Component</th><th>หน้าที่</th><th>ข้อเท็จจริงสำคัญ</th></tr>
+    <tr><td><b>Data Catalog</b></td><td>Hive-compatible metastore (1 catalog ต่อ account ต่อ Region)</td><td>Databases → Tables (schema, location, format/SerDe, partitions); Connections เก็บข้อมูล network และ credential</td></tr>
+    <tr><td><b>Crawlers & Classifiers</b></td><td>สแกน data store, อนุมาน schema/partition, สร้างหรืออัปเดต table</td><td>Built-in: CSV, JSON, Parquet, ORC, Avro, XML, JDBC · Custom: Grok, JSON path, XML tag, CSV</td></tr>
+    <tr><td><b>Job types</b></td><td><code>glueetl</code> (Spark batch), <code>gluestreaming</code>, <code>pythonshell</code> (0.0625 หรือ 1 DPU), <code>glueray</code> (Z.2X)</td><td>สถานะ Ray สำหรับลูกค้าใหม่ <span class="verify">ตรวจสอบอีกครั้ง</span></td></tr>
+    <tr><td><b>Glue Studio</b></td><td>Visual ETL (DAG → สร้าง PySpark), Notebooks, Script editor</td><td>การแปลง Visual job เป็น Script เป็นแบบทางเดียว (one-way)</td></tr>
+    <tr><td><b>DynamicFrame vs DataFrame</b></td><td>DynamicFrame: self-describing, รองรับ schema drift (<code>ChoiceType</code>/<code>resolveChoice</code>) และ bookmarks · DataFrame: Spark native, API ครบ, เร็วกว่าสำหรับ SQL หนัก</td><td>แปลง: <code>dyf.toDF()</code> / <code>DynamicFrame.fromDF(df, glueContext, "n")</code></td></tr>
+    <tr><td><b>Glue Versions</b></td><td>5.0: Spark 3.5 / Python 3.11 / Java 17 · 4.0: Spark 3.3.0 / Python 3.10 · 3.0: Spark 3.1.1 / Python 3.7</td><td>0.9, 1.0, 2.0 หมดการสนับสนุนแล้ว · เวอร์ชันใหม่กว่า 5.0 <span class="verify">ตรวจสอบอีกครั้ง</span></td></tr>
+    <tr><td><b>Worker types</b><br>(1 DPU = 4 vCPU, 16 GB)</td><td>G.025X (0.25 DPU, streaming), G.1X (1), G.2X (2), G.4X (4), G.8X (8), Z.2X (Ray)</td><td>G.4X/G.8X ต้อง Glue 3.0+ · G type ใหญ่ขึ้น/R type (memory-optimized) <span class="verify">ตรวจสอบอีกครั้ง</span></td></tr>
+    <tr><td><b>Flex execution</b></td><td>รันบน spare capacity ในราคาถูกกว่า</td><td>เวลาเริ่มไม่การันตี · Glue 3.0+ batch</td></tr>
+    <tr><td><b>Auto Scaling</b></td><td>เพิ่ม/ลด worker ตาม stage จนถึงค่าสูงสุด</td><td>Glue 3.0+</td></tr>
+    <tr><td><b>Job Bookmarks</b></td><td>เก็บ state เพื่อประมวลผลเฉพาะข้อมูลใหม่</td><td>Enable / Disable / Pause</td></tr>
+    <tr><td><b>Triggers · Workflows · Blueprints</b></td><td>ตั้งเวลา, chain dependency, template แบบมีพารามิเตอร์</td><td>Workflow แสดง Run graph</td></tr>
+    <tr><td><b>DataBrew</b></td><td>No-code data prep, 250+ transforms</td><td>คิดราคาแยก</td></tr>
+    <tr><td><b>Data Quality</b></td><td>DQDL ruleset บน table หรือใน job + recommendation + anomaly detection</td><td>ผลส่งไป CloudWatch / EventBridge</td></tr>
+    <tr><td><b>Sensitive Data Detection</b></td><td>ค้นหา/mask/hash PII</td><td>รองรับ custom regex</td></tr>
+    <tr><td><b>Schema Registry</b></td><td>Avro, JSON Schema, Protobuf + compatibility modes สำหรับ Kafka/Kinesis</td><td>ไม่มีค่าใช้จ่าย</td></tr>
+    <tr><td><b>Zero-ETL</b></td><td>Managed replication จาก DynamoDB/SaaS ไป Redshift หรือ SageMaker Lakehouse</td><td>—</td></tr>
+    <tr><td><b>Interactive Sessions</b></td><td>Serverless Spark on-demand สำหรับ notebook/IDE</td><td>Idle timeout, คิดเงินรายวินาที</td></tr>
+    <tr><td><b>Open table formats</b></td><td>Iceberg, Hudi, Delta ผ่าน <code>--datalake-formats</code></td><td>Catalog ทำ Iceberg compaction, snapshot expiry, orphan-file cleanup ได้</td></tr>
+    <tr><td><b>S3 Tables</b></td><td>Managed Iceberg table buckets แสดงใน catalog เป็น <code>s3tablescatalog</code> ผ่าน Lake Formation</td><td>ความพร้อมใน Region <span class="verify">ตรวจสอบอีกครั้ง</span></td></tr>
+  </table></div>
+  <div class="callout tip"><div class="ci">💡</div><p>ความสามารถหลายอย่างปรากฏใน <b>Amazon SageMaker Unified Studio</b> ด้วย (Visual ETL, Notebooks) คู่มือนี้อธิบายผ่าน <b>Glue Console</b> เป็นหลัก ชื่อเมนูอาจต่างเล็กน้อยตามการอัปเดต UI</p></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html" target="_blank">What is AWS Glue</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/components-key-concepts.html" target="_blank">Components & key concepts</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="sec reveal" id="s2">
+  <div class="sec-head"><div class="sec-num">2</div><div><h2>เตรียมความพร้อม (Prerequisites & Setup)</h2><p>IAM Role · S3 layout · VPC · Lake Formation · Encryption · Logs</p></div></div>
+
+  <h3>2.1 สร้าง Service Role ให้ Glue</h3>
+  <ol class="steps">
+    <li>ไปที่ <b class="t">IAM → Roles → Create role</b> → เลือก <b>AWS service</b> → <b>Glue</b></li>
+    <li>แนบ managed policy <code>AWSGlueServiceRole</code> (ครอบคลุม Glue, CloudWatch Logs, ENI และ bucket ที่ชื่อขึ้นต้นด้วย <code>aws-glue-*</code>)</li>
+    <li>เพิ่ม <b>inline policy</b> สำหรับ bucket, KMS key และ secret ของโปรเจกต์ (ดูตัวอย่างด้านล่าง)</li>
+    <li>ตั้งชื่อ <code>AWSGlueServiceRole-&lt;project&gt;</code> · Trust policy: <code>{"Principal":{"Service":"glue.amazonaws.com"},"Action":"sts:AssumeRole"}</code></li>
+    <li>ผู้พัฒนา/CI ต้องมี <code>iam:PassRole</code> บน role นี้ พร้อม condition <code>iam:PassedToService = glue.amazonaws.com</code> และ <code>AWSGlueConsoleFullAccess</code> (หรือสิทธิ์ที่ scope แคบกว่า)</li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>glue-inline-policy.json</span><button class="copy">คัดลอก</button></div><pre>{"Version":"2012-10-17","Statement":[
+ {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],
+  "Resource":["arn:aws:s3:::thp-data-lake/*"]},
+ {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation"],
+  "Resource":["arn:aws:s3:::thp-data-lake"]},
+ {"Effect":"Allow","Action":["kms:Decrypt","kms:GenerateDataKey","kms:DescribeKey"],
+  "Resource":["arn:aws:kms:&lt;region&gt;:&lt;acct&gt;:key/&lt;id&gt;"]},
+ {"Effect":"Allow","Action":["secretsmanager:GetSecretValue"],
+  "Resource":["arn:aws:secretsmanager:&lt;region&gt;:&lt;acct&gt;:secret:glue/*"]}]}</pre></div>
+
+  <h3>2.2 โครงสร้าง S3 (Data Lake Zones)</h3>
+  <div class="grid3">
+    <div class="mini"><div class="ic">🟠</div><h4>raw/</h4><p>Landing zone (ปลายทาง DataSync), immutable, เปิด versioning, partition ตาม <code>ingest_date=</code></p></div>
+    <div class="mini"><div class="ic">🟣</div><h4>processed/</h4><p>Parquet แบ่ง partition <code>year=/month=/day=</code> พร้อม query</p></div>
+    <div class="mini"><div class="ic">🟢</div><h4>curated/</h4><p>Business-ready / Iceberg สำหรับ upsert, delete, time travel</p></div>
+  </div>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>s3-layout.txt</span><button class="copy">คัดลอก</button></div><pre>s3://thp-data-lake/raw/app_logs/ingest_date=2026-12-01/          <span class="c"># landing; DataSync target; immutable</span>
+s3://thp-data-lake/processed/app_logs/year=2026/month=12/day=01/ <span class="c"># Parquet</span>
+s3://thp-data-lake/curated/...                                   <span class="c"># business-ready / Iceberg</span>
+s3://thp-glue-assets/{scripts,temp,sparkui-logs,libs,dq-results}/</pre></div>
+  <ul class="clean">
+    <li>เปิด <b>Block Public Access</b>, <b>SSE-KMS + Bucket Key</b>, และ <b>Versioning</b> สำหรับ raw</li>
+    <li>ตั้ง Lifecycle rules: raw → S3 IA / Glacier, <code>temp/</code> ลบหลัง 7 วัน</li>
+  </ul>
+
+  <h3>2.3 VPC (เฉพาะเมื่อต้องเชื่อมทรัพยากรใน VPC)</h3>
+  <ol class="steps">
+    <li>ใช้ <b>private subnet</b> ที่เข้าถึง data store ได้</li>
+    <li>สร้าง Security Group ที่มี <b>self-referencing inbound rule</b> (All TCP จาก SG เดียวกัน) และอนุญาต outbound ทั้งหมด</li>
+    <li>เพิ่ม <b>S3 Gateway Endpoint</b> เข้า route table ของ subnet</li>
+    <li>ใช้ NAT Gateway หรือ <b>Interface Endpoints</b> สำหรับ Glue, STS, KMS, Secrets Manager, CloudWatch Logs</li>
+    <li>SG ของ data store ต้องอนุญาต Glue SG บนพอร์ตฐานข้อมูล</li>
+  </ol>
+
+  <h3>2.4 Lake Formation (ถ้าเปิดใช้)</h3>
+  <ul class="clean">
+    <li>Register S3 locations กับ Lake Formation</li>
+    <li>Grant role: <code>CREATE_TABLE</code> บน database; <code>SELECT, INSERT, ALTER, DESCRIBE</code> บน table; และ <b>Data location</b> permission</li>
+    <li>ถ้าเป็น hybrid mode ที่มี <code>IAMAllowedPrincipals</code> จะใช้ IAM policy อย่างเดียว</li>
+  </ul>
+
+  <h3>2.5 Encryption — Security Configuration</h3>
+  <p>ไปที่ <b>Glue → Security configurations → Add</b> แล้วตั้งค่า:</p>
+  <div class="grid3">
+    <div class="mini"><div class="ic">🪣</div><h4>S3 encryption</h4><p>SSE-KMS</p></div>
+    <div class="mini"><div class="ic">📜</div><h4>CloudWatch Logs</h4><p>KMS — key policy ต้องอนุญาต <code>logs.&lt;region&gt;.amazonaws.com</code></p></div>
+    <div class="mini"><div class="ic">🔖</div><h4>Job bookmarks</h4><p>CSE-KMS</p></div>
+  </div>
+  <p>แนบ configuration กับ Crawler, Job และ Session · แยกต่างหาก: เปิด <b>Data Catalog metadata encryption</b> และ <b>connection-password encryption</b> ที่ Data Catalog → Settings</p>
+
+  <h3>2.6 Logs</h3>
+  <p>Log groups ที่ใช้: <code>/aws-glue/jobs/output</code>, <code>/aws-glue/jobs/error</code>, <code>/aws-glue/jobs/logs-v2</code> (continuous logging), <code>/aws-glue/crawlers</code> — ตั้ง <b>retention</b> ทุกกลุ่ม</p>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/create-an-iam-role.html" target="_blank">Create IAM role</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/getting-started-access.html" target="_blank">Setting up access</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/console-security-configurations.html" target="_blank">Security configurations</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/start-connecting.html" target="_blank">Network access</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="sec reveal" id="s3">
+  <div class="sec-head"><div class="sec-num">3</div><div><h2>Database → Crawler → Query ด้วย Athena</h2><p>สร้าง Catalog ให้ข้อมูลใน S3 ค้นหาได้ด้วย SQL</p></div></div>
+
+  <h3>3.1 สร้าง Database</h3>
+  <ol class="steps">
+    <li>ไปที่ <b class="t">Data Catalog → Databases → Add database</b></li>
+    <li>ตั้งชื่อ <code>logs_raw</code> (ตัวพิมพ์เล็ก), location (ไม่บังคับ) เช่น <code>s3://thp-data-lake/raw/</code>, และคำอธิบาย</li>
+    <li>กด <b>Create</b> แล้วทำซ้ำสำหรับ <code>logs_processed</code> และ <code>logs_curated</code></li>
+  </ol>
+
+  <h3>3.2 สร้างและรัน Crawler</h3>
+  <ol class="steps">
+    <li><b class="t">Data Catalog → Crawlers → Create crawler</b> · ตั้งชื่อ <code>crawl_app_logs_raw</code> และใส่ tags</li>
+    <li><b class="t">Data sources and classifiers</b> — ตอบ "Not yet" ที่คำถาม already mapped to tables? → <b>Add a data source</b>
+      <ul class="sub">
+        <li>S3 path: <code>s3://thp-data-lake/raw/app_logs/</code> (account นี้หรือ account อื่น)</li>
+        <li><b>Subsequent crawler runs:</b> Crawl all sub-folders / Crawl new sub-folders only / Crawl based on events (S3 events ผ่าน SQS)</li>
+        <li><b>Exclude patterns:</b> <code>**/_SUCCESS</code>, <code>**.tmp</code>, <code>**/_temporary/**</code></li>
+        <li>Sample size (ไม่บังคับ)</li>
+        <li><b>Custom classifiers</b> สำหรับ log ไม่มาตรฐาน: Grok (เช่น <code>%{COMBINEDAPACHELOG}</code>), JSON path <code>$[*]</code>, CSV delimiter/header, XML row tag</li>
+      </ul></li>
+    <li><b class="t">Security</b> — IAM role <code>AWSGlueServiceRole-thp</code>, ตัวเลือก Lake Formation credentials, Security configuration</li>
+    <li><b class="t">Output and scheduling</b>
+      <ul class="sub">
+        <li>Target database <code>logs_raw</code>, table prefix (ไม่บังคับ), Maximum table threshold (ไม่บังคับ)</li>
+        <li><b>Schema change policy:</b> Update table definition / Add new columns only / Ignore (<code>UPDATE_IN_DATABASE</code> / <code>LOG</code>)</li>
+        <li><b>Deleted objects:</b> Deprecate (<code>DEPRECATE_IN_DATABASE</code>) / Delete (<code>DELETE_FROM_DATABASE</code>) / Ignore (<code>LOG</code>)</li>
+        <li>✅ <b>Update all new and existing partitions with metadata from the table</b> (<code>InheritFromTable</code>) — ป้องกัน <code>HIVE_PARTITION_SCHEMA_MISMATCH</code> ใน Athena</li>
+        <li>✅ <b>Create a single schema for each S3 path</b> (<code>CombineCompatibleSchemas</code>)</li>
+        <li><b>Table level:</b> ระดับความลึกของโฟลเดอร์ที่สร้าง table</li>
+        <li><b>Schedule:</b> On demand, hourly, daily, weekly, monthly หรือ custom cron (UTC) เช่น <code>cron(30 17 * * ? *)</code> = 00:30 เวลาไทย</li>
+      </ul></li>
+    <li>กด <b class="t">Create</b> → <b class="t">Run</b> · สถานะ Starting → Running → Stopping → Ready · ตรวจจำนวน tables added/updated และดู logs</li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>crawler Configuration (JSON)</span><button class="copy">คัดลอก</button></div><pre>{"Version":1.0,
+ "Grouping":{"TableGroupingPolicy":"CombineCompatibleSchemas"},
+ "CrawlerOutput":{"Partitions":{"AddOrUpdateBehavior":"InheritFromTable"},
+                  "Tables":{"AddOrUpdateBehavior":"MergeNewColumns"}}}</pre></div>
+  <div class="callout tip"><div class="ci">📂</div><p><b>Partitions:</b> โฟลเดอร์แบบ Hive-style (<code>year=2026/</code>) จะกลายเป็น partition column ที่มีชื่อ ส่วนโฟลเดอร์ทั่วไปจะเป็น <code>partition_0</code>, <code>partition_1</code> (เปลี่ยนชื่อได้) — ถ้าควบคุม layout ได้ ให้ใช้ Hive-style เสมอ</p></div>
+
+  <h3>3.3 ตรวจสอบ Table และ Query</h3>
+  <ol class="steps">
+    <li>เปิด table → ตรวจ columns/types, location, classification, SerDe และแท็บ <b>Partitions</b> · แก้ type ที่อนุมานผิด แล้วตั้ง schema-change policy ไม่ให้ crawler เขียนทับ</li>
+    <li>ใน <b>Athena</b> เลือก data source <code>AwsDataCatalog</code> แล้วรัน query ด้านล่าง</li>
+    <li>ถ้า partition ใหม่ไม่แสดง → รัน crawler อีกครั้ง หรือ <code>MSCK REPAIR TABLE</code> · ระยะยาวใช้ <b>Athena partition projection</b> หรือ <code>enableUpdateCatalog</code> ใน job</li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>athena.sql</span><button class="copy">คัดลอก</button></div><pre><span class="k">SELECT</span> * <span class="k">FROM</span> logs_raw.app_logs <span class="k">WHERE</span> ingest_date=<span class="s">'2026-12-01'</span> <span class="k">LIMIT</span> 10;
+<span class="k">SHOW PARTITIONS</span> logs_raw.app_logs;</pre></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/define-database.html" target="_blank">Define database</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html" target="_blank">Add crawler</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/crawler-configuration.html" target="_blank">Crawler configuration</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/crawler-s3-folder-table-partition.html" target="_blank">Tables vs partitions</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="sec reveal" id="s4">
+  <div class="sec-head"><div class="sec-num">4</div><div><h2>Connections — JDBC, Redshift, Network, Secrets Manager</h2><p>เชื่อมต่อแหล่งข้อมูลใน VPC / On-premises</p></div></div>
+  <ol class="steps">
+    <li><b class="t">Data Catalog → Connections → Create connection</b></li>
+    <li>เลือกประเภท: RDS/Aurora (MySQL, PostgreSQL, Oracle, SQL Server), Redshift, Generic JDBC (รวม on-prem ผ่าน VPN/Direct Connect), <b>Network</b>, Kafka/MSK, MongoDB/DocumentDB หรือ SaaS connectors</li>
+    <li>กรอกรายละเอียด
+      <ul class="sub">
+        <li>JDBC URL เช่น <code>jdbc:postgresql://host:5432/appdb</code> หรือ <code>jdbc:oracle:thin://@host:1521/ORCLPDB</code></li>
+        <li><b>Credential type:</b> AWS Secrets Manager (แนะนำ; secret มี <code>username</code> / <code>password</code>) หรือ username/password</li>
+        <li>ตัวเลือก: Require SSL, custom certificate, custom driver JAR ใน S3</li>
+      </ul></li>
+    <li>Network: เลือก VPC, private subnet และ SG แบบ self-referencing</li>
+    <li>ตั้งชื่อ <code>conn_rds_appdb</code> แล้ว <b>Create</b></li>
+    <li>เลือก connection → <b>Actions → Test connection</b> → เลือก role · ปัญหาที่พบบ่อย:
+      <ul class="sub">
+        <li>Timeout → ปัญหา SG / NACL / route</li>
+        <li>Error เรื่อง "S3 endpoint" → เพิ่ม Gateway Endpoint</li>
+        <li>Auth error → สิทธิ์ secret หรือ KMS</li>
+      </ul></li>
+    <li>แนบกับ Crawler (include path เช่น <code>appdb/public/%</code>) และกับ Job (Job details → Connections)</li>
+  </ol>
+  <div class="callout warn"><div class="ci">⚠️</div><p>Worker แต่ละตัวใช้ <b>1 ENI/IP</b> ใน subnet — วางแผนขนาด subnet ให้พอกับจำนวน worker สูงสุด</p></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-connections.html" target="_blank">Connections</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/connection-properties.html" target="_blank">Connection properties</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/setup-vpc-for-glue-access.html" target="_blank">Set up VPC</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="sec reveal" id="s5">
+  <div class="sec-head"><div class="sec-num">5</div><div><h2>สร้าง Visual ETL Job ใน Glue Studio</h2><p>ลาก-วาง Source → Transform → Target แล้วตั้งค่า Job details</p></div></div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 170" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans Thai, sans-serif">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b17cff"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="10" y="50" width="160" height="70" rx="14" fill="#13294d" stroke="#3fa9ff"/><text x="90" y="80" fill="#9fd2ff" font-weight="700">Source</text><text x="90" y="102" fill="#cfe4ff" font-size="12">Catalog: logs_raw</text>
+      <rect x="210" y="50" width="150" height="70" rx="14" fill="#241a4d" stroke="#8c4fff"/><text x="285" y="80" fill="#d9c8ff" font-weight="700">Change Schema</text><text x="285" y="102" fill="#c3b6ef" font-size="12">ApplyMapping</text>
+      <rect x="400" y="50" width="130" height="70" rx="14" fill="#241a4d" stroke="#8c4fff"/><text x="465" y="80" fill="#d9c8ff" font-weight="700">Filter</text><text x="465" y="102" fill="#c3b6ef" font-size="12">level = 'ERROR'</text>
+      <rect x="570" y="50" width="140" height="70" rx="14" fill="#241a4d" stroke="#8c4fff"/><text x="640" y="80" fill="#d9c8ff" font-weight="700">SQL Query</text><text x="640" y="102" fill="#c3b6ef" font-size="12">to_date(ts) AS dt</text>
+      <rect x="750" y="50" width="100" height="70" rx="14" fill="#0c2a26" stroke="#1fd1b2"/><text x="800" y="80" fill="#7ff0db" font-weight="700">DQ ✓</text><text x="800" y="102" fill="#bfeee5" font-size="12">Evaluate</text>
+      <rect x="880" y="50" width="110" height="70" rx="14" fill="#3a2600" stroke="#ff9900"/><text x="935" y="80" fill="#ffcf70" font-weight="700">Target S3</text><text x="935" y="102" fill="#ffe3b0" font-size="12">Parquet · y/m/d</text>
+    </g>
+    <g stroke="#b17cff" stroke-width="2.5" marker-end="url(#ar2)">
+      <path class="flow-dash" d="M170 85 L208 85"/><path class="flow-dash" d="M360 85 L398 85"/><path class="flow-dash" d="M530 85 L568 85"/><path class="flow-dash" d="M710 85 L748 85"/><path class="flow-dash" d="M850 85 L878 85"/>
+    </g>
+  </svg>
+  </div>
+
+  <h3>5.1 สร้าง DAG</h3>
+  <ol class="steps">
+    <li><b class="t">ETL jobs → Visual ETL</b></li>
+    <li><b class="t">Source:</b> AWS Glue Data Catalog table (<code>logs_raw.app_logs</code>) หรือ Amazon S3 (path + format) · แท็บ Data preview ต้องเลือก role</li>
+    <li><b class="t">Transforms:</b>
+      <ul class="sub">
+        <li><b>Change Schema</b> (ApplyMapping: rename, cast, drop)</li>
+        <li><b>Filter</b> (เช่น <code>level = 'ERROR'</code>)</li>
+        <li><b>Join</b> (inner, left, right, outer, left semi, left anti; ต้องมี 2 parents)</li>
+        <li><b>Drop Fields</b>, <b>Drop Duplicates</b>, Rename Field, Fill Missing Values, Derived Column, Aggregate, Flatten, Explode, To Timestamp</li>
+        <li><b>SQL Query</b> (Spark SQL บน alias เช่น <code>SELECT *, to_date(ts) AS dt FROM myDataSource</code>)</li>
+        <li><b>Custom Transform</b> (Python function บน DynamicFrameCollection แล้วตามด้วย <b>Select From Collection</b>)</li>
+        <li><b>Evaluate Data Quality</b> และ <b>Detect Sensitive Data</b></li>
+      </ul></li>
+    <li><b class="t">Target: Amazon S3</b>
+      <ul class="sub">
+        <li>Format: Parquet, ORC, JSON, CSV, Avro, Iceberg, Hudi, Delta · Compression: Snappy, GZIP ฯลฯ</li>
+        <li>Path: <code>s3://thp-data-lake/processed/app_logs/</code></li>
+        <li>Data Catalog update: <b>Create a table in the Data Catalog and on subsequent runs update the schema and add new partitions</b> · Database: <code>logs_processed</code></li>
+        <li><b>Partition keys:</b> <code>year</code>, <code>month</code>, <code>day</code></li>
+      </ul></li>
+    <li>ตรวจแท็บ <b>Script</b> (read-only) แล้วกด <b>Save</b></li>
+  </ol>
+
+  <h3>5.2 Job details — ค่าที่แนะนำ</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>Setting</th><th>ค่าที่แนะนำ</th></tr>
+    <tr><td>IAM role</td><td><code>AWSGlueServiceRole-thp</code></td></tr>
+    <tr><td>Type / Glue version / Language</td><td>Spark / <b>Glue 5.0</b> (หรือล่าสุด) / Python 3</td></tr>
+    <tr><td>Worker type</td><td><b>G.1X</b> เป็นค่าเริ่มต้น · G.2X สำหรับ join หนัก/skew · G.4X/G.8X สำหรับ shuffle ขนาดใหญ่มาก</td></tr>
+    <tr><td>Requested number of workers</td><td>เริ่ม 2–10 · เป็นค่าสูงสุดเมื่อเปิด auto scaling</td></tr>
+    <tr><td>Automatically scale workers</td><td><b>On</b></td></tr>
+    <tr><td>Generate job insights / Observability metrics</td><td>On</td></tr>
+    <tr><td>Flex execution</td><td><b>On</b> สำหรับ batch ที่ไม่มี SLA</td></tr>
+    <tr><td>Number of retries</td><td>0–1 (retry คิดเงินซ้ำ; ออกแบบ job ให้ idempotent)</td></tr>
+    <tr><td>Job timeout</td><td>ตั้งค่าเองเสมอ (เช่น 60–120 นาที) · ค่า default ปัจจุบัน <span class="verify">ตรวจสอบอีกครั้ง</span></td></tr>
+    <tr><td>Job bookmark</td><td><b>Enable</b> สำหรับ incremental · Disable/Pause เมื่อ backfill</td></tr>
+    <tr><td>Script path / Temporary path</td><td><code>s3://thp-glue-assets/scripts/</code> / <code>.../temp/</code></td></tr>
+    <tr><td>Spark UI</td><td>On · logs ไปที่ <code>s3://thp-glue-assets/sparkui-logs/</code></td></tr>
+    <tr><td>Maximum concurrency</td><td>1 (ป้องกัน bookmark ชนกัน)</td></tr>
+    <tr><td>Delay notification threshold</td><td>เช่น 60 นาที (ส่ง event ไป EventBridge)</td></tr>
+    <tr><td>Security configuration</td><td>KMS configuration ของโปรเจกต์</td></tr>
+    <tr><td>Use Glue Data Catalog as Hive metastore</td><td>On</td></tr>
+    <tr><td>Continuous logging</td><td>On</td></tr>
+    <tr><td>Connections</td><td>ใส่เฉพาะเมื่อต้องเข้าถึงทรัพยากรใน VPC</td></tr>
+    <tr><td>Libraries</td><td>Python library path (.whl/.zip), JARs หรือ <code>--additional-python-modules</code></td></tr>
+    <tr><td>Job parameters</td><td><code>--target_path</code>, <code>--process_date</code>, <code>--datalake-formats iceberg</code>, <code>--conf ...</code></td></tr>
+    <tr><td>Tags</td><td><code>project=thpost</code>, <code>env=prod</code></td></tr>
+  </table></div>
+
+  <h3>5.3 Run และ Monitor</h3>
+  <ol class="steps">
+    <li>กด <b class="t">Run</b> · ที่แท็บ <b>Runs</b> ดู status, DPU-hours, duration และลิงก์ CloudWatch / Spark UI / Insights</li>
+    <li>ใช้หน้า <b>Job run monitoring</b> เพื่อดูรายการ run ทั้งหมด</li>
+    <li>ตรวจผลลัพธ์ด้วย Athena</li>
+  </ol>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/author-job-glue.html" target="_blank">Author jobs</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/edit-jobs-transforms.html" target="_blank">Transforms</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/add-job.html" target="_blank">Job properties</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html" target="_blank">Job parameters</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="sec reveal" id="s6">
+  <div class="sec-head"><div class="sec-num">6</div><div><h2>เขียน Job Script (PySpark) และ Python Shell</h2><p>GlueContext · Bookmarks · Pushdown · groupFiles · Partitioned write · Iceberg</p></div></div>
+
+  <div class="tabs">
+    <div class="tb"><button class="on">PySpark ETL</button><button>Python shell</button><button>Iceberg (Glue 5.0)</button></div>
+    <div class="pane on"><div class="code"><div class="bar"><i></i><i></i><i></i><span>etl_app_logs.py</span><button class="copy">คัดลอก</button></div><pre><span class="k">import</span> sys
+<span class="k">from</span> awsglue.transforms <span class="k">import</span> ApplyMapping
+<span class="k">from</span> awsglue.utils <span class="k">import</span> getResolvedOptions
+<span class="k">from</span> awsglue.context <span class="k">import</span> GlueContext
+<span class="k">from</span> awsglue.job <span class="k">import</span> Job
+<span class="k">from</span> awsglue.dynamicframe <span class="k">import</span> DynamicFrame
+<span class="k">from</span> pyspark.context <span class="k">import</span> SparkContext
+<span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+
+args = <span class="f">getResolvedOptions</span>(sys.argv, [<span class="s">"JOB_NAME"</span>, <span class="s">"target_path"</span>, <span class="s">"process_date"</span>])
+glueContext = <span class="f">GlueContext</span>(SparkContext.<span class="f">getOrCreate</span>())
+spark = glueContext.spark_session
+job = <span class="f">Job</span>(glueContext)
+job.<span class="f">init</span>(args[<span class="s">"JOB_NAME"</span>], args)                      <span class="c"># required for bookmarks</span>
+
+src = glueContext.create_dynamic_frame.<span class="f">from_catalog</span>(
+    database=<span class="s">"logs_raw"</span>, table_name=<span class="s">"app_logs"</span>,
+    push_down_predicate=f<span class="s">"ingest_date = '{args['process_date']}'"</span>,            <span class="c"># partition pruning</span>
+    additional_options={<span class="s">"groupFiles"</span>: <span class="s">"inPartition"</span>, <span class="s">"groupSize"</span>: <span class="s">"134217728"</span>},  <span class="c"># ~128 MB groups</span>
+    transformation_ctx=<span class="s">"src_app_logs"</span>)                <span class="c"># required for bookmark state</span>
+
+mapped = ApplyMapping.<span class="f">apply</span>(frame=src, mappings=[
+    (<span class="s">"ts"</span>, <span class="s">"string"</span>, <span class="s">"event_time"</span>, <span class="s">"timestamp"</span>),
+    (<span class="s">"level"</span>, <span class="s">"string"</span>, <span class="s">"level"</span>, <span class="s">"string"</span>),
+    (<span class="s">"service"</span>, <span class="s">"string"</span>, <span class="s">"service"</span>, <span class="s">"string"</span>),
+    (<span class="s">"msg"</span>, <span class="s">"string"</span>, <span class="s">"message"</span>, <span class="s">"string"</span>),
+    (<span class="s">"status"</span>, <span class="s">"string"</span>, <span class="s">"status_code"</span>, <span class="s">"int"</span>)], transformation_ctx=<span class="s">"mapped"</span>)
+
+df = (mapped.<span class="f">toDF</span>().<span class="f">filter</span>(F.<span class="f">col</span>(<span class="s">"event_time"</span>).<span class="f">isNotNull</span>())
+      .<span class="f">withColumn</span>(<span class="s">"year"</span>, F.<span class="f">date_format</span>(<span class="s">"event_time"</span>, <span class="s">"yyyy"</span>))
+      .<span class="f">withColumn</span>(<span class="s">"month"</span>, F.<span class="f">date_format</span>(<span class="s">"event_time"</span>, <span class="s">"MM"</span>))
+      .<span class="f">withColumn</span>(<span class="s">"day"</span>, F.<span class="f">date_format</span>(<span class="s">"event_time"</span>, <span class="s">"dd"</span>))
+      .<span class="f">dropDuplicates</span>([<span class="s">"event_time"</span>, <span class="s">"service"</span>, <span class="s">"message"</span>]))
+out = DynamicFrame.<span class="f">fromDF</span>(df, glueContext, <span class="s">"out"</span>)
+
+sink = glueContext.<span class="f">getSink</span>(connection_type=<span class="s">"s3"</span>, path=args[<span class="s">"target_path"</span>],
+    enableUpdateCatalog=<span class="n2">True</span>, updateBehavior=<span class="s">"UPDATE_IN_DATABASE"</span>,
+    partitionKeys=[<span class="s">"year"</span>, <span class="s">"month"</span>, <span class="s">"day"</span>], compression=<span class="s">"snappy"</span>, transformation_ctx=<span class="s">"sink"</span>)
+sink.<span class="f">setCatalogInfo</span>(catalogDatabase=<span class="s">"logs_processed"</span>, catalogTableName=<span class="s">"app_logs"</span>)
+sink.<span class="f">setFormat</span>(<span class="s">"glueparquet"</span>)
+sink.<span class="f">writeFrame</span>(out)
+job.<span class="f">commit</span>()                                          <span class="c"># persists bookmark</span></pre></div></div>
+
+    <div class="pane"><div class="code"><div class="bar"><i></i><i></i><i></i><span>pyshell_repair.py — Type = Python shell, Python 3.9, 0.0625 หรือ 1 DPU</span><button class="copy">คัดลอก</button></div><pre><span class="k">import</span> sys, boto3
+<span class="k">from</span> awsglue.utils <span class="k">import</span> getResolvedOptions
+args = <span class="f">getResolvedOptions</span>(sys.argv, [<span class="s">"database"</span>, <span class="s">"output"</span>])
+boto3.<span class="f">client</span>(<span class="s">"athena"</span>).<span class="f">start_query_execution</span>(
+    QueryString=f<span class="s">"MSCK REPAIR TABLE {args['database']}.app_logs"</span>,
+    ResultConfiguration={<span class="s">"OutputLocation"</span>: args[<span class="s">"output"</span>]})</pre></div>
+    <p class="src">เหมาะกับงานเบา เช่น เรียก API, ไฟล์เล็ก, Athena DDL · เลือกโหลด analytics libraries (pandas, awswrangler) ได้</p></div>
+
+    <div class="pane"><div class="code"><div class="bar"><i></i><i></i><i></i><span>iceberg_write.py — job parameter: --datalake-formats iceberg</span><button class="copy">คัดลอก</button></div><pre><span class="c"># ตั้งค่า glue_catalog Spark catalog configs ผ่าน --conf แล้วเขียน:</span>
+df.<span class="f">writeTo</span>(<span class="s">"glue_catalog.logs_curated.app_logs"</span>) \
+  .<span class="f">using</span>(<span class="s">"iceberg"</span>) \
+  .<span class="f">partitionedBy</span>(F.<span class="f">days</span>(<span class="s">"event_time"</span>)) \
+  .<span class="f">createOrReplace</span>()
+
+<span class="c"># Upsert ด้วย MERGE INTO</span>
+spark.<span class="f">sql</span>(<span class="s">"""
+MERGE INTO glue_catalog.logs_curated.app_logs t
+USING updates u ON t.event_id = u.event_id
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *
+"""</span>)</pre></div></div>
+  </div>
+
+  <h3>กฎสำคัญในการเขียน Script</h3>
+  <div class="grid2">
+    <div class="mini"><div class="ic">🔖</div><h4>Bookmarks</h4><p>ต้องมีครบ 3 อย่าง: <code>job.init</code> + <code>transformation_ctx</code> ที่ไม่ซ้ำ + <code>job.commit()</code> · S3 ติดตามจาก modification time ของ object · JDBC ใช้ <code>jobBookmarkKeys</code> · reset ด้วย <code>aws glue reset-job-bookmark</code></p></div>
+    <div class="mini"><div class="ic">⬇️</div><h4>Pushdown</h4><p><code>push_down_predicate</code> ตัด partition ฝั่ง client · <code>catalogPartitionPredicate</code> ใช้ partition index ฝั่ง server (table ที่มี partition เป็นล้าน) · JDBC parallel read ใช้ <code>hashfield</code>/<code>hashpartitions</code>, <code>sampleQuery</code></p></div>
+    <div class="mini"><div class="ic">📦</div><h4>Small files</h4><p><code>groupFiles</code> เปิดอัตโนมัติเมื่อเกิน 50,000 ไฟล์ — สำหรับ log ควรตั้งเองเสมอ</p></div>
+    <div class="mini"><div class="ic">📏</div><h4>Output files</h4><p>ใช้ <code>repartition</code>/<code>coalesce</code> ให้ไฟล์ละ 128–512 MB · <code>df.write.partitionBy(...).parquet(path)</code> ใช้ได้แต่ไม่อัปเดต catalog</p></div>
+  </div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-python.html" target="_blank">Programming in Python</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html" target="_blank">Job bookmarks</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/grouping-input-files.html" target="_blank">Grouping input files</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-partitions.html" target="_blank">Managing partitions</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="sec reveal" id="s7">
+  <div class="sec-head"><div class="sec-num">7</div><div><h2>Interactive Sessions, Notebooks & Local Development</h2><p>พัฒนา/ทดสอบเร็ว ก่อน deploy เป็น Job</p></div></div>
+  <ol class="steps">
+    <li><b class="t">ETL jobs → Notebook</b> → เลือก engine และ role (role ต้องมี <code>iam:PassRole</code>)</li>
+    <li>ตั้งค่า session ด้วย <b>magics</b> ใน cell แรก (ดูด้านล่าง)</li>
+    <li>รัน cells — session เริ่มในไม่กี่วินาที คิดเงินรายวินาที · ปิดด้วย <code>%stop_session</code></li>
+    <li>Deploy: <b>Save notebook as a job</b></li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>notebook cell 1 (magics)</span><button class="copy">คัดลอก</button></div><pre>%idle_timeout 30
+%glue_version 5.0
+%worker_type G.1X
+%number_of_workers 5
+%connections conn_rds_appdb
+%%configure
+{"--datalake-formats": "iceberg"}</pre></div>
+  <div class="grid2">
+    <div class="mini"><div class="ic">💻</div><h4>Local IDE (รันบน Glue จริง)</h4><p><code>pip install aws-glue-sessions</code> → <code>install-glue-kernels</code> → เลือก kernel "Glue PySpark" ใน VS Code/Jupyter · โค้ดรันแบบ remote บน Glue</p></div>
+    <div class="mini"><div class="ic">🐳</div><h4>Docker (ไม่มีค่า compute)</h4><p>Pull official Glue libs image ตามเวอร์ชัน (Glue 4.0: <code>amazon/aws-glue-libs:glue_libs_4.0.0_image_01</code>; tag ของ 5.0 บน public.ecr.aws/glue <span class="verify">ตรวจสอบอีกครั้ง</span>) · mount <code>~/.aws</code> + workspace → <code>spark-submit job.py --JOB_NAME local</code> หรือ <code>pytest</code> · VS Code: "Dev Containers: Attach to Running Container"</p></div>
+  </div>
+  <div class="callout warn"><div class="ci">⚠️</div><p>Bookmarks, connector บางตัว และ Lake Formation FGAC ทำงานไม่เหมือนจริงเมื่อรัน local</p></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions.html" target="_blank">Interactive sessions</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-magics.html" target="_blank">Magics</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/develop-local-docker-image.html" target="_blank">Develop locally with Docker</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="sec reveal" id="s8">
+  <div class="sec-head"><div class="sec-num">8</div><div><h2>Orchestration — Triggers, Workflows, EventBridge</h2><p>ร้อยเรียง Crawler → Job → DQ อัตโนมัติ</p></div></div>
+
+  <div class="grid2">
+    <div class="mini"><div class="ic">⏰</div><h4>Scheduled</h4><p>cron (UTC) เช่น <code>cron(0 18 * * ? *)</code> = 01:00 เวลาไทย</p></div>
+    <div class="mini"><div class="ic">👆</div><h4>On-demand</h4><p>สั่งรันด้วยมือ/API</p></div>
+    <div class="mini"><div class="ic">🔀</div><h4>Conditional</h4><p>ทำงานเมื่อ job/crawler เป็น SUCCEEDED, FAILED, STOPPED, TIMEOUT · logic ALL หรือ ANY</p></div>
+    <div class="mini"><div class="ic">📡</div><h4>EventBridge</h4><p>เฉพาะ workflow · กำหนด batch size และ batch window ได้</p></div>
+  </div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 220" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans Thai, sans-serif">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1fd1b2"/></marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker></defs>
+    <text x="20" y="26" fill="#9fb0cf" font-size="13" font-weight="700">Workflow: wf_app_logs_daily</text>
+    <g font-size="13" text-anchor="middle">
+      <rect x="20" y="60" width="150" height="64" rx="32" fill="#2b1f00" stroke="#ff9900"/><text x="95" y="88" fill="#ffcf70" font-weight="700">Start Trigger</text><text x="95" y="108" fill="#ffe3b0" font-size="11.5">Schedule / Event</text>
+      <rect x="210" y="60" width="170" height="64" rx="14" fill="#0c2a26" stroke="#1fd1b2"/><text x="295" y="88" fill="#7ff0db" font-weight="700">🕷️ Crawler</text><text x="295" y="108" fill="#bfeee5" font-size="11.5">crawl_app_logs_raw</text>
+      <rect x="420" y="60" width="200" height="64" rx="14" fill="#241a4d" stroke="#8c4fff"/><text x="520" y="88" fill="#d9c8ff" font-weight="700">⚙️ ETL Job</text><text x="520" y="108" fill="#c3b6ef" font-size="11.5">etl_app_logs_raw_to_parquet</text>
+      <rect x="660" y="60" width="150" height="64" rx="14" fill="#13294d" stroke="#3fa9ff"/><text x="735" y="88" fill="#9fd2ff" font-weight="700">✅ DQ / Curated</text><text x="735" y="108" fill="#cfe4ff" font-size="11.5">job ถัดไป</text>
+      <rect x="850" y="60" width="130" height="64" rx="32" fill="#10301f" stroke="#3ddc84"/><text x="915" y="98" fill="#8ff0b5" font-weight="700">Done</text>
+      <rect x="420" y="160" width="200" height="46" rx="14" fill="#3a1218" stroke="#ff6b6b"/><text x="520" y="189" fill="#ffb3b3" font-weight="700">🔔 Notify (SNS)</text>
+    </g>
+    <g stroke="#1fd1b2" stroke-width="2.5" marker-end="url(#ar3)" fill="none">
+      <path class="flow-dash" d="M170 92 L208 92"/><path class="flow-dash" d="M380 92 L418 92"/><path class="flow-dash" d="M620 92 L658 92"/><path class="flow-dash" d="M810 92 L848 92"/>
+    </g>
+    <text x="388" y="80" fill="#7ff0db" font-size="10.5">SUCCEEDED</text><text x="626" y="80" fill="#7ff0db" font-size="10.5">SUCCEEDED</text>
+    <path class="flow-dash" d="M520 124 L520 158" stroke="#ff6b6b" stroke-width="2.5" marker-end="url(#ar4)"/>
+    <text x="530" y="146" fill="#ff9b9b" font-size="10.5">FAILED</text>
+  </svg>
+  </div>
+
+  <h3>ขั้นตอนสร้าง Workflow</h3>
+  <ol class="steps">
+    <li><b class="t">ETL jobs → Orchestration → Workflows → Add workflow</b> · ชื่อ <code>wf_app_logs_daily</code>, กำหนด default run properties, max concurrent runs = 1</li>
+    <li>เพิ่ม <b>Start trigger</b> (Schedule, EventBridge หรือ On-demand)</li>
+    <li>เพิ่ม Crawler <code>crawl_app_logs_raw</code></li>
+    <li>เพิ่ม Conditional trigger: Crawler <b>SUCCEEDED</b> → Job <code>etl_app_logs_raw_to_parquet</code></li>
+    <li>เพิ่ม Conditional trigger: Job SUCCEEDED → DQ/curated job · และเพิ่มกิ่ง <b>FAILED</b> → job แจ้งเตือน</li>
+    <li>กด <b>Run</b> แล้วดู <b>Run graph</b> ใน History · กด <b>Resume</b> เพื่อรันต่อจาก node ที่ fail ได้</li>
+    <li>ส่งค่าระหว่าง step ด้วย workflow run properties (<code>get_workflow_run_properties</code>)</li>
+  </ol>
+
+  <h3>เริ่มแบบ Event-driven เมื่อไฟล์เข้า S3</h3>
+  <ol class="steps">
+    <li>เปิด <b>EventBridge notifications</b> บน bucket</li>
+    <li>ตั้ง Start trigger ของ workflow เป็นประเภท <b>EVENT</b> เช่น batch 100 objects หรือ window 900 วินาที</li>
+    <li>สร้าง EventBridge rule ด้วย pattern ด้านล่าง · Target = workflow โดยใช้ role ที่มี <code>glue:notifyEvent</code></li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>eventbridge-pattern.json</span><button class="copy">คัดลอก</button></div><pre>{"source":["aws.s3"],
+ "detail-type":["Object Created"],
+ "detail":{"bucket":{"name":["thp-data-lake"]},
+           "object":{"key":[{"prefix":"raw/app_logs/"}]}}}</pre></div>
+  <div class="grid3">
+    <div class="mini"><div class="ic">🔔</div><h4>Alerting</h4><p>EventBridge <code>aws.glue</code> "Glue Job State Change" (FAILED/TIMEOUT) → SNS หรือ Amazon Q Developer in chat apps</p></div>
+    <div class="mini"><div class="ic">🧭</div><h4>Step Functions</h4><p><code>arn:aws:states:::glue:startJobRun.sync</code> พร้อม Retry/Catch — เหมาะเมื่อผสม Lambda, Athena, EMR</p></div>
+    <div class="mini"><div class="ic">🌬️</div><h4>MWAA (Airflow)</h4><p><code>GlueJobOperator</code>, <code>GlueCrawlerOperator</code>, <code>GlueJobSensor</code> · Blueprints = template workflow แบบมีพารามิเตอร์</p></div>
+  </div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/trigger-job.html" target="_blank">Triggers</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/workflows_overview.html" target="_blank">Workflows</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/starting-workflow-eventbridge.html" target="_blank">Start workflow with EventBridge</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-glue.html" target="_blank">Step Functions + Glue</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/blueprints-overview.html" target="_blank">Blueprints</a></div>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="sec reveal" id="s9">
+  <div class="sec-head"><div class="sec-num">9</div><div><h2>Data Quality (DQDL)</h2><p>กำหนดกฎคุณภาพข้อมูล ตรวจทั้งบน Catalog และใน Job</p></div></div>
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4 style="margin-bottom:10px">🅰️ บน Catalog table</h4>
+      <ol class="clean">
+        <li>เปิด table → แท็บ <b>Data quality</b> → <b>Create data quality rules</b> → <b>Recommend rules</b> (รัน profiling)</li>
+        <li>แก้ไข ruleset (ตัวอย่างด้านล่าง)</li>
+        <li>Save → <b>Run</b> (เลือก role, results location, schedule) · ผลแสดง score ต่อ rule และส่งไป CloudWatch / EventBridge</li>
+      </ol>
+    </div>
+    <div class="card" style="margin:0">
+      <h4 style="margin-bottom:10px">🅱️ ภายใน Job</h4>
+      <ol class="clean">
+        <li>เพิ่ม node <b>Evaluate Data Quality</b> หลัง source/transform แล้ววาง ruleset</li>
+        <li>เลือก output: original data, row-level outcome (<code>DataQualityEvaluationResult</code>), rule outcomes</li>
+        <li>Actions: publish ไป CloudWatch, <b>Fail job when data quality fails</b> (ก่อน/หลัง load)</li>
+        <li>Quarantine: Filter <code>DataQualityEvaluationResult = 'Failed'</code> → <code>s3://.../quarantine/</code></li>
+      </ol>
+    </div>
+  </div>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>ruleset.dqdl</span><button class="copy">คัดลอก</button></div><pre>Rules = [
+  RowCount &gt; 0,
+  IsComplete "event_time",
+  ColumnValues "level" in ["DEBUG","INFO","WARN","ERROR"],
+  ColumnValues "status_code" between 100 and 599,
+  Completeness "message" &gt; 0.95,
+  IsUnique "event_id",
+  CustomSql "select count(*) from primary where event_time &gt; now()" = 0
+]
+<span class="c"># Anomaly detection: ติดตามสถิติข้ามรอบการรัน</span>
+Analyzers = [ RowCount, Completeness "message" ]</pre></div>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>dq_in_script.py</span><button class="copy">คัดลอก</button></div><pre><span class="k">from</span> awsgluedq.transforms <span class="k">import</span> EvaluateDataQuality
+EvaluateDataQuality().<span class="f">process_rows</span>(frame=out, ruleset=RULES, publishing_options={
+    <span class="s">"dataQualityEvaluationContext"</span>: <span class="s">"app_logs_dq"</span>,
+    <span class="s">"enableDataQualityCloudWatchMetrics"</span>: <span class="n2">True</span>,
+    <span class="s">"enableDataQualityResultsPublishing"</span>: <span class="n2">True</span>})</pre></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html" target="_blank">Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html" target="_blank">DQDL reference</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-gs-studio.html" target="_blank">DQ in Glue Studio</a></div>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="sec reveal" id="s10">
+  <div class="sec-head"><div class="sec-num">10</div><div><h2>Streaming ETL (Kinesis / Kafka / MSK)</h2><p>Micro-batch ต่อเนื่องด้วย Spark Structured Streaming</p></div></div>
+  <ol class="steps">
+    <li>(ไม่บังคับ) สร้าง catalog table ของ stream: Kinesis stream หรือ Kafka topic, format (JSON/Avro/CSV), schema หรืออ้าง Schema Registry · MSK/Kafka ใน VPC ต้องมี connection</li>
+    <li>ใน Visual ETL เลือก source <b>Kinesis</b> หรือ <b>Kafka/MSK</b> · ตั้ง starting position (<code>LATEST</code>/<code>TRIM_HORIZON</code>/<code>earliest</code>) และ window size (default micro-batch 100 วินาที)</li>
+    <li>เพิ่ม transforms — ระวัง join ขนาดใหญ่และ stateful aggregation</li>
+    <li>Target: S3 (Parquet/Iceberg partition ตาม ingest date) หรือ JDBC</li>
+    <li>Job settings: Type <b>Spark Streaming</b> · Worker <b>G.025X</b> สำหรับปริมาณน้อย, G.1X+ สำหรับปริมาณมาก + auto scaling · Checkpoint location ใน S3 · Streaming job รันจนกว่าจะสั่งหยุด (timeout default <span class="verify">ตรวจสอบอีกครั้ง</span>)</li>
+    <li>ใน script ใช้ <code>glueContext.forEachBatch(frame=df, batch_function=process_batch, options={"windowSize":"100 seconds","checkpointLocation":...})</code></li>
+    <li>Monitor: metrics จำนวน records และ batch time, แท็บ Streaming ใน Spark UI</li>
+  </ol>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/add-job-streaming.html" target="_blank">Streaming ETL jobs</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/streaming-tutorial-studio.html" target="_blank">Streaming tutorial</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html" target="_blank">Schema Registry</a></div>
+</section>
+
+<!-- ================= 11 ================= -->
+<section class="sec reveal" id="s11">
+  <div class="sec-head"><div class="sec-num">11</div><div><h2>Monitoring & Troubleshooting</h2><p>เครื่องมือ observability และวิธีแก้ error ที่พบบ่อย</p></div></div>
+  <div class="grid3">
+    <div class="mini"><div class="ic">📈</div><h4>CloudWatch metrics</h4><p><code>--enable-metrics</code>: bytes read, elapsed time, completed stages, JVM heap, executors</p></div>
+    <div class="mini"><div class="ic">🔭</div><h4>Observability metrics</h4><p>Worker utilization, skew, disk, S3 throttling</p></div>
+    <div class="mini"><div class="ic">🧠</div><h4>Job run insights</h4><p>บอกบรรทัดที่ fail และ root cause</p></div>
+    <div class="mini"><div class="ic">✨</div><h4>Spark UI</h4><p>ใน console หรือ local history server จาก event logs</p></div>
+    <div class="mini"><div class="ic">🧾</div><h4>CloudTrail</h4><p>Audit การเรียก API</p></div>
+    <div class="mini"><div class="ic">📡</div><h4>EventBridge</h4><p>แจ้งเปลี่ยนสถานะ job/crawler</p></div>
+  </div>
+  <div class="tbl-wrap"><table>
+    <tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+    <tr><td>S3 <code>AccessDenied</code> / 403</td><td>ขาดสิทธิ์ S3/KMS, bucket/key policy, SCP/RCP deny หรือ Lake Formation</td><td>เพิ่ม IAM actions; แก้ bucket/key policy ฝั่งเจ้าของ; grant LF data location</td></tr>
+    <tr><td><code>Could not find S3 endpoint or NAT gateway for subnetId</code></td><td>ไม่มี route ไป S3</td><td>เพิ่ม S3 Gateway Endpoint</td></tr>
+    <tr><td><code>At least one security group must open all ingress ports</code></td><td>ไม่มี self-reference rule</td><td>Inbound All TCP จาก SG เดียวกัน</td></tr>
+    <tr><td>JDBC connection timeout</td><td>SG, NACL, route หรือ DNS</td><td>อนุญาต Glue SG บนพอร์ต DB; ตรวจ route VPN/TGW</td></tr>
+    <tr><td><code>Container killed by YARN for exceeding memory limits</code></td><td>Data skew, partition ใหญ่</td><td>G.2X+, <code>repartition</code>, salting, หลีกเลี่ยง <code>collect()</code>/<code>toPandas()</code></td></tr>
+    <tr><td>Driver OOM เมื่อมีไฟล์เล็กจำนวนมาก</td><td>Driver ต้อง list ไฟล์ทั้งหมด</td><td><code>groupFiles</code>, <code>push_down_predicate</code>, <code>useS3ListImplementation</code>, compaction</td></tr>
+    <tr><td>Output เป็นไฟล์เล็กจำนวนมาก</td><td>Task ต่อ partition มากเกิน</td><td><code>repartition</code> ตาม partition column; Iceberg compaction</td></tr>
+    <tr><td>Query ช้าเพราะ partition มากเกิน</td><td>Partition key ละเอียดเกินไป</td><td>ใช้ key หยาบขึ้น; partition index; Athena partition projection</td></tr>
+    <tr><td>Job ประมวลผลข้อมูลทั้งหมดซ้ำทุกรอบ</td><td>ไม่มี <code>transformation_ctx</code>/<code>commit</code> หรือปิด bookmark</td><td>แก้ script; max concurrency = 1</td></tr>
+    <tr><td>Crawler สร้าง table จำนวนมาก</td><td>Schema ไม่ตรงกัน หรือ folder depth</td><td><code>CombineCompatibleSchemas</code>, table level, exclusions</td></tr>
+    <tr><td><code>HIVE_PARTITION_SCHEMA_MISMATCH</code></td><td>Schema ของ partition กับ table ต่างกัน</td><td><code>InheritFromTable</code>; ใช้ type ให้สม่ำเสมอ</td></tr>
+    <tr><td><code>ConcurrentRunsExceededException</code></td><td>เกิน max concurrency</td><td>รันตามลำดับผ่าน workflow</td></tr>
+    <tr><td>Flex เริ่มช้า</td><td>รอ spare capacity</td><td>ใช้ Standard execution สำหรับ job ที่มี SLA</td></tr>
+  </table></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/monitoring-awsglue-with-cloudwatch-metrics.html" target="_blank">CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-job-insights.html" target="_blank">Job run insights</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-spark-ui.html" target="_blank">Spark UI</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-observability.html" target="_blank">Observability</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-troubleshooting-errors.html" target="_blank">Troubleshooting errors</a></div>
+</section>
+
+<!-- ================= 12 ================= -->
+<section class="sec reveal" id="s12">
+  <div class="sec-head"><div class="sec-num">12</div><div><h2>Performance Tuning & Cost Optimization</h2><p>วัดก่อน → ปรับขนาด → อ่านน้อยลง → ไฟล์ขนาดเหมาะสม</p></div></div>
+  <ol class="steps">
+    <li><b class="t">วัดผลก่อน</b> ด้วย observability metrics และ Spark UI</li>
+    <li><b class="t">Right-size:</b> เริ่ม G.1X + auto scaling · scale out สำหรับงาน I/O · scale up (G.2X+) สำหรับ memory/shuffle/skew</li>
+    <li><b class="t">อ่านข้อมูลให้น้อยลง:</b> partition pruning, Parquet/ORC, column pruning, bookmarks</li>
+    <li><b class="t">ขนาดไฟล์:</b> group input; output 128 MB–1 GB; compact ด้วย Iceberg optimizer หรือ job รายรอบ</li>
+    <li><b class="t">Parallelism:</b> <code>spark.sql.shuffle.partitions</code> ≈ 2–3× จำนวน core · AQE เปิดเป็นค่าเริ่มต้น · broadcast table เล็ก</li>
+    <li><b class="t">JDBC:</b> parallel read และ pushdown predicate</li>
+    <li><b class="t">Flex</b> สำหรับ dev/test/nightly batch · <b>Auto scaling</b> สำหรับปริมาณที่ผันผวน</li>
+    <li><b class="t">Guardrails:</b> timeout, retry ต่ำ, CloudWatch alarm บน DPU usage, AWS Budgets</li>
+  </ol>
+
+  <h3>ราคา (US East list price — <span class="verify">ตรวจสอบราคา Region ประเทศไทย</span>)</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>รายการ</th><th>ราคา</th></tr>
+    <tr><td>Spark / Streaming jobs</td><td>$0.44 ต่อ DPU-ชั่วโมง, คิดรายวินาที, ขั้นต่ำ 1 นาที (Glue 2.0+)</td></tr>
+    <tr><td>Flex</td><td>$0.29 ต่อ DPU-ชั่วโมง</td></tr>
+    <tr><td>Python shell / Interactive sessions</td><td>$0.44 ต่อ DPU-ชั่วโมง</td></tr>
+    <tr><td>Crawlers</td><td>$0.44 ต่อ DPU-ชั่วโมง, รายวินาที, ขั้นต่ำ 10 นาทีต่อรอบ</td></tr>
+    <tr><td>Data Catalog storage</td><td>1 ล้าน objects แรกฟรี จากนั้น $1.00 ต่อ 100,000 objects ต่อเดือน</td></tr>
+    <tr><td>Data Catalog requests</td><td>1 ล้าน requests แรกต่อเดือนฟรี จากนั้น $1.00 ต่อล้าน</td></tr>
+    <tr><td>Data Quality</td><td>คิดตาม DPU-ชั่วโมงของ evaluation/recommendation runs</td></tr>
+    <tr><td>DataBrew</td><td>$1.00 ต่อ interactive session 30 นาที · Jobs $0.48 ต่อ node-ชั่วโมง</td></tr>
+  </table></div>
+
+  <h3>🧮 เครื่องคำนวณค่าใช้จ่ายโดยประมาณ</h3>
+  <div class="card calc">
+    <div>
+      <label>Worker type</label>
+      <select id="cWt"><option value="1">G.1X (1 DPU)</option><option value="2">G.2X (2 DPU)</option><option value="4">G.4X (4 DPU)</option><option value="8">G.8X (8 DPU)</option><option value="0.25">G.025X (0.25 DPU)</option></select>
+      <label>จำนวน workers: <b id="vW">10</b></label><input type="range" id="cW" min="2" max="100" value="10">
+      <label>ระยะเวลาต่อรอบ (นาที): <b id="vM">15</b></label><input type="range" id="cM" min="1" max="240" value="15">
+      <label>จำนวนรอบต่อเดือน: <b id="vR">30</b></label><input type="range" id="cR" min="1" max="744" value="30">
+    </div>
+    <div class="out">
+      <div class="row"><span>DPU-ชั่วโมง / รอบ</span><b id="oD">2.50</b></div>
+      <div class="row"><span>Standard / รอบ</span><b id="oS">$1.10</b></div>
+      <div class="row"><span>Flex / รอบ</span><b id="oF">$0.73</b></div>
+      <div style="margin-top:12px;color:var(--muted);font-size:.9rem">ประมาณการต่อเดือน (Flex)</div>
+      <div class="big" id="oMF">$21.75</div>
+      <div class="bars"><div id="bS" style="background:linear-gradient(#ff9900,#ff990055)"><span>Standard</span></div><div id="bF" style="background:linear-gradient(#1fd1b2,#1fd1b255)"><span>Flex</span></div></div>
+    </div>
+  </div>
+  <div class="callout note"><div class="ci">📐</div><p><b>ตัวอย่าง:</b> 10 × G.1X รัน 15 นาที = 2.5 DPU-ชั่วโมง ≈ $1.10 (Standard) หรือ $0.73 (Flex) ต่อรอบ → ~$33 หรือ ~$22 ต่อเดือน · Crawler รายวันขั้นต่ำ 10 นาที 2 DPU เพิ่ม ~$0.15 ต่อรอบ · ควรทดสอบจริงด้วยปริมาณ ~50 GB/วัน (จากบันทึกประชุม TH-POST วันที่ 4 พฤศจิกายน 2569; 50 GB/วัน ≈ 1.5 TB/เดือน ซึ่งไม่ตรงกับตัวเลข 1 TB/เดือนในบันทึกเดียวกัน ควรยืนยันกับทีม)</p></div>
+  <div class="src">อ้างอิง: <a href="https://aws.amazon.com/glue/pricing/" target="_blank">AWS Glue pricing</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/introduction.html" target="_blank">Prescriptive Guidance: Tuning Glue for Spark</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/auto-scaling.html" target="_blank">Auto scaling</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/flex-job.html" target="_blank">Flex</a></div>
+</section>
+
+<!-- ================= 13 ================= -->
+<section class="sec reveal" id="s13">
+  <div class="sec-head"><div class="sec-num">13</div><div><h2>Security Best Practices</h2><p>Least privilege · Encryption · Lake Formation · Network · PII · Audit</p></div></div>
+  <div class="grid2">
+    <div class="mini"><div class="ic">🔑</div><h4>1. Least privilege</h4><p>1 role ต่อ pipeline · scope S3 ระดับ prefix, KMS เฉพาะ key, Glue ระดับ <code>database/table</code> ARN · จำกัด <code>iam:PassRole</code> · ใช้ condition <code>aws:SourceAccount</code>, <code>aws:ResourceAccount</code></p></div>
+    <div class="mini"><div class="ic">🗝️</div><h4>2. At rest</h4><p>SSE-KMS buckets, Security configuration (output, logs, bookmarks), Catalog metadata + connection-password encryption</p></div>
+    <div class="mini"><div class="ic">🔒</div><h4>3. In transit</h4><p>TLS เป็นค่าเริ่มต้น · Require SSL บน JDBC · bucket policy deny เมื่อ <code>aws:SecureTransport = false</code></p></div>
+    <div class="mini"><div class="ic">🏛️</div><h4>4. Lake Formation</h4><p>Table/column/row/cell filters + LF-Tags (ABAC) · Glue 5.0 รองรับ native LF FGAC ใน job (job flag <span class="verify">ตรวจสอบอีกครั้ง</span>)</p></div>
+    <div class="mini"><div class="ic">🌐</div><h4>5. Network</h4><p>Private subnets · Glue interface endpoint + endpoint policy · S3 gateway endpoint policy จำกัดเฉพาะ bucket ขององค์กร</p></div>
+    <div class="mini"><div class="ic">🤝</div><h4>6. Catalog sharing</h4><p>Catalog resource policy สำหรับ cross-account · ถ้าเปิด LF ให้ใช้ LF grants ผ่าน RAM</p></div>
+    <div class="mini"><div class="ic">🕵️</div><h4>7. PII</h4><p>Detect Sensitive Data เพื่อ mask/hash (รวม custom regex สำหรับเลขบัตรประชาชนไทย) ก่อนเข้า curated</p></div>
+    <div class="mini"><div class="ic">📋</div><h4>8. Audit</h4><p>CloudTrail, log retention, AWS Config</p></div>
+  </div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/security.html" target="_blank">Security in Glue</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/encryption-security-configuration.html" target="_blank">Encryption</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-resource-policies.html" target="_blank">Resource policies</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/cross-account-access.html" target="_blank">Cross-account access</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html" target="_blank">Lake Formation</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/vpc-interface-endpoints.html" target="_blank">VPC endpoints</a></div>
+</section>
+
+<!-- ================= 14 ================= -->
+<section class="sec reveal" id="s14">
+  <div class="sec-head"><div class="sec-num">14</div><div><h2>Deployment & Infrastructure as Code</h2><p>AWS CLI · CloudFormation · CDK · Terraform · CI/CD</p></div></div>
+  <div class="tabs">
+    <div class="tb"><button class="on">AWS CLI</button><button>CloudFormation</button><button>Terraform</button></div>
+    <div class="pane on"><div class="code"><div class="bar"><i></i><i></i><i></i><span>deploy.sh</span><button class="copy">คัดลอก</button></div><pre><span class="c"># 1) Database</span>
+aws glue create-database --database-input '{"Name":"logs_raw"}'
+
+<span class="c"># 2) Crawler (new-folders-only ต้องใช้ schema change policy = LOG/LOG)</span>
+aws glue create-crawler --name crawl_app_logs_raw --role AWSGlueServiceRole-thp --database-name logs_raw \
+  --targets '{"S3Targets":[{"Path":"s3://thp-data-lake/raw/app_logs/","Exclusions":["**/_SUCCESS"]}]}' \
+  --schedule "cron(30 17 * * ? *)" --recrawl-policy RecrawlBehavior=CRAWL_NEW_FOLDERS_ONLY \
+  --schema-change-policy UpdateBehavior=LOG,DeleteBehavior=LOG
+aws glue start-crawler --name crawl_app_logs_raw
+aws glue get-crawler --name crawl_app_logs_raw --query 'Crawler.State'
+
+<span class="c"># 3) Upload script + create job</span>
+aws s3 cp job.py s3://thp-glue-assets/scripts/etl_app_logs.py
+aws glue create-job --name etl_app_logs_raw_to_parquet --role AWSGlueServiceRole-thp \
+  --command Name=glueetl,ScriptLocation=s3://thp-glue-assets/scripts/etl_app_logs.py,PythonVersion=3 \
+  --glue-version 5.0 --worker-type G.1X --number-of-workers 10 --timeout 120 --execution-class FLEX \
+  --max-retries 0 --execution-property MaxConcurrentRuns=1 \
+  --default-arguments '{"--job-bookmark-option":"job-bookmark-enable","--enable-auto-scaling":"true",
+    "--enable-metrics":"true","--enable-continuous-cloudwatch-log":"true","--enable-spark-ui":"true",
+    "--spark-event-logs-path":"s3://thp-glue-assets/sparkui-logs/","--enable-observability-metrics":"true",
+    "--TempDir":"s3://thp-glue-assets/temp/","--target_path":"s3://thp-data-lake/processed/app_logs/"}'
+
+<span class="c"># 4) Run + check</span>
+RUN_ID=$(aws glue start-job-run --job-name etl_app_logs_raw_to_parquet \
+  --arguments '{"--process_date":"2026-12-01"}' --query JobRunId --output text)
+aws glue get-job-run --job-name etl_app_logs_raw_to_parquet --run-id $RUN_ID \
+  --query 'JobRun.[JobRunState,ExecutionTime,DPUSeconds,ErrorMessage]'
+
+<span class="c"># 5) Daily trigger (01:00 เวลาไทย)</span>
+aws glue create-trigger --name trg_daily --type SCHEDULED --schedule "cron(0 18 * * ? *)" \
+  --actions JobName=etl_app_logs_raw_to_parquet --start-on-creation</pre></div></div>
+
+    <div class="pane"><div class="code"><div class="bar"><i></i><i></i><i></i><span>glue-stack.yaml</span><button class="copy">คัดลอก</button></div><pre>Resources:
+  LogsRawDB:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput: { Name: logs_raw }
+  RawCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: crawl_app_logs_raw
+      Role: !GetAtt GlueRole.Arn
+      DatabaseName: !Ref LogsRawDB
+      Targets: { S3Targets: [ { Path: s3://thp-data-lake/raw/app_logs/ } ] }
+      Schedule: { ScheduleExpression: "cron(30 17 * * ? *)" }
+      SchemaChangePolicy: { UpdateBehavior: LOG, DeleteBehavior: LOG }
+  EtlJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: etl_app_logs_raw_to_parquet
+      Role: !GetAtt GlueRole.Arn
+      GlueVersion: "5.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 10
+      ExecutionClass: FLEX
+      Timeout: 120
+      Command: { Name: glueetl, ScriptLocation: s3://thp-glue-assets/scripts/etl_app_logs.py, PythonVersion: "3" }
+      DefaultArguments:
+        "--job-bookmark-option": job-bookmark-enable
+        "--enable-auto-scaling": "true"
+<span class="c"># + AWS::Glue::Trigger, AWS::Glue::Workflow</span></pre></div>
+    <p class="src">CDK: <code>@aws-cdk/aws-glue-alpha</code> (<code>glue.Job</code>, <code>Code.fromAsset</code>) หรือ L1 <code>CfnJob</code>/<code>CfnCrawler</code> — สถานะ alpha <span class="verify">ตรวจสอบอีกครั้ง</span></p></div>
+
+    <div class="pane"><div class="code"><div class="bar"><i></i><i></i><i></i><span>glue.tf</span><span class="nonaws" style="margin-left:8px">non-AWS</span><button class="copy">คัดลอก</button></div><pre>resource "aws_glue_catalog_database" "raw" { name = "logs_raw" }
+
+resource "aws_glue_crawler" "raw" {
+  name          = "crawl_app_logs_raw"
+  role          = aws_iam_role.glue.arn
+  database_name = aws_glue_catalog_database.raw.name
+  schedule      = "cron(30 17 * * ? *)"
+  s3_target { path = "s3://thp-data-lake/raw/app_logs/" }
+}
+
+resource "aws_glue_job" "etl" {
+  name              = "etl_app_logs_raw_to_parquet"
+  role_arn          = aws_iam_role.glue.arn
+  glue_version      = "5.0"
+  worker_type       = "G.1X"
+  number_of_workers = 10
+  execution_class   = "FLEX"
+  timeout           = 120
+  command { script_location = "s3://thp-glue-assets/scripts/etl_app_logs.py" }
+}
+<span class="c"># + aws_glue_trigger, aws_glue_workflow</span></pre></div></div>
+  </div>
+
+  <h3>CI/CD Pipeline</h3>
+  <ol class="steps">
+    <li>เก็บ scripts, tests และ infra ใน Git</li>
+    <li>เมื่อเปิด PR → lint และรัน pytest ใน Glue Docker image</li>
+    <li>เมื่อ merge → <code>aws s3 sync</code> scripts ไป bucket ที่เปิด versioning และ deploy IaC</li>
+    <li>Promote dev → UAT → prod ผ่าน CodePipeline หรือ GitHub Actions (OIDC)</li>
+    <li>Glue Studio มี Git version control ในตัว (GitHub, GitLab, Bitbucket, CodeCommit)</li>
+  </ol>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/cli/latest/reference/glue/" target="_blank">AWS CLI glue</a> · <a href="https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/AWS_Glue.html" target="_blank">CloudFormation Glue</a> · <a href="https://docs.aws.amazon.com/cdk/api/v2/docs/aws-glue-alpha-readme.html" target="_blank">CDK aws-glue-alpha</a></div>
+</section>
+
+<!-- ================= 15 ================= -->
+<section class="sec reveal" id="s15">
+  <div class="sec-head"><div class="sec-num">15</div><div><h2>ตัวอย่าง End-to-End: Cross-Account Log Pipeline</h2><p>THP-Core (Account A) → THPOST-AWS-Data (Account B)</p></div></div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1100 420" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans Thai, sans-serif">
+    <defs>
+      <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb84d"/></marker>
+      <marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b17cff"/></marker>
+    </defs>
+    <rect x="16" y="16" width="300" height="388" rx="20" fill="#0f1a33" stroke="#3fa9ff" stroke-dasharray="6 5"/>
+    <text x="166" y="48" text-anchor="middle" fill="#9fd2ff" font-size="15" font-weight="800">Account A · THP-Core</text>
+    <rect x="46" y="80" width="240" height="70" rx="14" fill="#13294d" stroke="#3fa9ff"/>
+    <text x="166" y="110" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">🪣 s3://thpcore-app-logs/app/</text>
+    <text x="166" y="132" text-anchor="middle" fill="#cfe4ff" font-size="12">Bucket policy → allow Glue role (B)</text>
+    <rect x="46" y="170" width="240" height="56" rx="14" fill="#1a1d3a" stroke="#8c4fff"/>
+    <text x="166" y="204" text-anchor="middle" fill="#d9c8ff" font-size="13">🔑 KMS CMK (key A) + key policy</text>
+    <rect x="46" y="246" width="240" height="56" rx="14" fill="#2a1820" stroke="#ff5c8a"/>
+    <text x="166" y="280" text-anchor="middle" fill="#ffc2d2" font-size="13">🛡️ SCP / RCP guardrails</text>
+    <text x="166" y="344" text-anchor="middle" fill="#9fb0cf" font-size="12">TLS-only (aws:SecureTransport)</text>
+
+    <rect x="370" y="16" width="714" height="388" rx="20" fill="#0f1a33" stroke="#ff9900" stroke-dasharray="6 5"/>
+    <text x="727" y="48" text-anchor="middle" fill="#ffcf70" font-size="15" font-weight="800">Account B · THPOST-AWS-Data</text>
+    <g font-size="12.5" text-anchor="middle">
+      <rect x="400" y="80" width="200" height="62" rx="14" fill="#2b1f00" stroke="#ff9900"/><text x="500" y="106" fill="#ffcf70" font-weight="700">🪣 raw/app_logs/</text><text x="500" y="126" fill="#ffe3b0">thp-data-lake</text>
+      <rect x="640" y="80" width="190" height="62" rx="14" fill="#0c2a26" stroke="#1fd1b2"/><text x="735" y="106" fill="#7ff0db" font-weight="700">🕷️ Crawler</text><text x="735" y="126" fill="#bfeee5">→ logs_raw.app_logs</text>
+      <rect x="870" y="80" width="190" height="62" rx="14" fill="#241a4d" stroke="#8c4fff"/><text x="965" y="106" fill="#d9c8ff" font-weight="700">⚙️ Glue Spark Job</text><text x="965" y="126" fill="#c3b6ef">bookmarks + DQ</text>
+      <rect x="870" y="190" width="190" height="62" rx="14" fill="#13294d" stroke="#3fa9ff"/><text x="965" y="216" fill="#9fd2ff" font-weight="700">📦 processed/</text><text x="965" y="236" fill="#cfe4ff">Parquet y/m/d</text>
+      <rect x="640" y="190" width="190" height="62" rx="14" fill="#2b1f00" stroke="#ff9900"/><text x="735" y="216" fill="#ffcf70" font-weight="700">📚 logs_processed</text><text x="735" y="236" fill="#ffe3b0">.app_logs</text>
+      <rect x="400" y="190" width="200" height="62" rx="14" fill="#10301f" stroke="#3ddc84"/><text x="500" y="216" fill="#8ff0b5" font-weight="700">📊 Athena / QuickSight</text><text x="500" y="236" fill="#c8f5d9">query</text>
+      <rect x="400" y="300" width="660" height="70" rx="14" fill="#1a1440" stroke="#4b3a9a"/>
+      <text x="730" y="328" fill="#d9c8ff" font-weight="700">🔁 EventBridge: DataSync Task Execution State Change (SUCCESS)</text>
+      <text x="730" y="352" fill="#c3b6ef">→ Workflow: Crawler → Job → DQ · กิ่ง FAILED → SNS alert</text>
+    </g>
+    <path class="flow-dash" d="M286 112 L398 112" stroke="#ffb84d" stroke-width="3" marker-end="url(#ar5)"/>
+    <text x="342" y="100" text-anchor="middle" fill="#ffcf70" font-size="11.5" font-weight="700">DataSync</text>
+    <path class="flow-dash" d="M286 140 C 560 170, 760 40, 900 78" stroke="#b17cff" stroke-width="2" fill="none" marker-end="url(#ar6)"/>
+    <text x="560" y="166" fill="#c3b6ef" font-size="11">Option 2: Glue อ่านตรงข้าม account</text>
+    <g stroke="#ffb84d" stroke-width="2.5" marker-end="url(#ar5)" fill="none">
+      <path class="flow-dash" d="M600 111 L638 111"/><path class="flow-dash" d="M830 111 L868 111"/>
+      <path class="flow-dash" d="M965 142 L965 188"/><path class="flow-dash" d="M870 221 L832 221"/><path class="flow-dash" d="M640 221 L602 221"/>
+    </g>
+  </svg>
+  </div>
+
+  <div class="callout tip"><div class="ci">🧭</div><p><b>แนวทางของโปรเจกต์:</b> ทีมเลือกใช้ <b>AWS DataSync</b> ย้ายข้อมูลระหว่าง S3 ต้นทางและปลายทาง (สรุปประชุม #th-post-cloud-plan วันที่ 3 พฤศจิกายน 2569) — Glue จึงเข้ามาทำหน้าที่ catalog, transform และ data quality ใน Account B · อัปเดต Glue workshop วันที่ 20 พฤศจิกายน 2569: ฝั่ง platform เปิด Glue service (enable + set role) และ S3 bucket ใน Data account ส่วนทีม App (มี admin ใน Data account) เป็นผู้สร้าง Glue job configs เพราะขึ้นกับ business logic</p></div>
+
+  <ol class="steps">
+    <li><b class="t">รวบรวมข้อมูลจาก Account A:</b> Account ID, Region, bucket, prefix, encryption (SSE-S3 หรือ SSE-KMS key ARN), SCP/RCP guardrails · (คำขอเดิมวันที่ 3 พ.ย. ขอแค่ Account ID, bucket/prefix, bucket policy และ SCP check — ควรเพิ่ม Region, KMS key ARN และ RCP)</li>
+    <li><b class="t">Glue role ใน Account B:</b> เพิ่ม <code>s3:GetObject</code> บน <code>arn:aws:s3:::thpcore-app-logs/app/*</code> + <code>s3:ListBucket</code>/<code>GetBucketLocation</code> บน bucket (condition <code>s3:prefix</code> = <code>app/*</code>) + <code>kms:Decrypt</code>/<code>DescribeKey</code> บน key A</li>
+    <li><b class="t">Bucket policy ใน Account A</b> (ดูโค้ดด้านล่าง)</li>
+    <li><b class="t">KMS:</b> Account A เพิ่ม role ของ Account B ใน key policy ของ <b>customer-managed key</b> — key แบบ AWS-managed <code>aws/s3</code> ใช้ข้าม account ไม่ได้ ต้นทางจึงต้องใช้ CMK หรือ SSE-S3</li>
+    <li><b class="t">Guardrails:</b>
+      <ul class="sub">
+        <li>SCP ทั้งสอง account และ RCP ใน Account A ต้องอนุญาตการเข้าถึง</li>
+        <li>Condition <code>aws:PrincipalOrgID</code> ใช้ได้ · แต่ <code>aws:SourceVpce</code> จะบล็อก Glue เว้นแต่ job รันผ่าน VPC connection ที่ใช้ endpoint นั้น</li>
+        <li>ถ้า Glue <b>เขียน</b> ข้าม account ให้ตั้ง bucket ปลายทางเป็น <b>Bucket owner enforced</b></li>
+      </ul></li>
+    <li><b class="t">Catalog:</b> Option 1 crawl <code>s3://thp-data-lake/raw/app_logs/</code> หลัง DataSync · Option 2 crawl <code>s3://thpcore-app-logs/app/</code> ตรง (crawler อ่าน bucket ของ account อื่นได้เมื่อ bucket policy อนุญาต)</li>
+    <li><b class="t">ETL:</b> ใช้ script จากหัวข้อ 6 — date pushdown, bookmarks, <code>groupFiles</code>, Parquet แบ่ง partition, update catalog และ DQ ruleset</li>
+    <li><b class="t">Orchestrate:</b> EventBridge rule บน <code>aws.datasync</code> "DataSync Task Execution State Change" (SUCCESS) → เริ่ม workflow: crawler → job → DQ · กิ่ง FAILED → SNS · ทางเลือกง่าย: scheduled triggers ที่เลื่อนเวลาหลัง DataSync</li>
+    <li><b class="t">Query:</b> <code>SELECT service, level, count(*) FROM logs_processed.app_logs WHERE year='2026' AND month='12' GROUP BY 1,2;</code></li>
+    <li><b class="t">(ไม่บังคับ) แชร์ catalog กลับไป Account A:</b>
+      <ul class="sub">
+        <li>ไม่ใช้ LF: <code>aws glue put-resource-policy</code> ให้ <code>glue:GetDatabase*</code>, <code>GetTable*</code>, <code>GetPartition*</code> · ฝั่ง consumer ต้องมี IAM + S3 access และ query ด้วย catalog ID ของ Account B</li>
+        <li>ใช้ LF: grant ผ่าน RAM แล้วสร้าง resource link ใน Account A</li>
+        <li>ผสมทั้งสองแบบ: <code>--enable-hybrid TRUE</code></li>
+      </ul></li>
+  </ol>
+  <div class="code"><div class="bar"><i></i><i></i><i></i><span>bucket-policy (Account A).json</span><button class="copy">คัดลอก</button></div><pre>{"Version":"2012-10-17","Statement":[
+ {"Sid":"GlueRead","Effect":"Allow",
+  "Principal":{"AWS":"arn:aws:iam::&lt;AccountB&gt;:role/AWSGlueServiceRole-thp"},
+  "Action":"s3:GetObject","Resource":"arn:aws:s3:::thpcore-app-logs/app/*"},
+ {"Sid":"GlueList","Effect":"Allow",
+  "Principal":{"AWS":"arn:aws:iam::&lt;AccountB&gt;:role/AWSGlueServiceRole-thp"},
+  "Action":["s3:ListBucket","s3:GetBucketLocation"],"Resource":"arn:aws:s3:::thpcore-app-logs"},
+ {"Sid":"TLSOnly","Effect":"Deny","Principal":"*","Action":"s3:*",
+  "Resource":["arn:aws:s3:::thpcore-app-logs","arn:aws:s3:::thpcore-app-logs/*"],
+  "Condition":{"Bool":{"aws:SecureTransport":"false"}}}]}</pre></div>
+  <div class="src">อ้างอิง: <a href="https://docs.aws.amazon.com/glue/latest/dg/cross-account-access.html" target="_blank">Glue cross-account</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html" target="_blank">S3 cross-account walkthrough</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html" target="_blank">Object Ownership</a> · <a href="https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html" target="_blank">KMS external accounts</a> · <a href="https://docs.aws.amazon.com/datasync/latest/userguide/tutorial_s3-s3-cross-account-transfer.html" target="_blank">DataSync S3 cross-account</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-permissions.html" target="_blank">LF cross-account</a></div>
+</section>
+
+<!-- ================= 16 ================= -->
+<section class="sec reveal" id="s16">
+  <div class="sec-head"><div class="sec-num">16</div><div><h2>Master Checklist & เลือกใช้เครื่องมือให้เหมาะ</h2><p>คลิกเพื่อติ๊กความคืบหน้า (บันทึกในเบราว์เซอร์นี้)</p></div></div>
+  <div class="ck-bar"><div class="track"><i id="ckFill"></i></div><b id="ckTxt">0 / 15</b></div>
+  <ul class="check" id="ck">
+    <li><span class="box"></span><div><b>1. IAM role + PassRole</b><div class="dn">Trust glue.amazonaws.com; scope S3/KMS</div></div></li>
+    <li><span class="box"></span><div><b>2. S3 zones, assets bucket, encryption, lifecycle</b><div class="dn">มี raw/processed/curated + scripts/temp</div></div></li>
+    <li><span class="box"></span><div><b>3. Security configuration + catalog encryption</b><div class="dn">แนบ KMS แล้ว</div></div></li>
+    <li><span class="box"></span><div><b>4. VPC: SG self-reference, S3 endpoint, NAT/interface endpoints</b><div class="dn">Test connection ผ่าน</div></div></li>
+    <li><span class="box"></span><div><b>5. Lake Formation grants (ถ้าเปิด)</b><div class="dn">Grant DB/table/location แล้ว</div></div></li>
+    <li><span class="box"></span><div><b>6. Databases</b><div class="dn">มองเห็นใน Athena</div></div></li>
+    <li><span class="box"></span><div><b>7. Crawler (policies, exclusions, schedule)</b><div class="dn">Tables และ partitions ถูกต้อง</div></div></li>
+    <li><span class="box"></span><div><b>8. Connections</b><div class="dn">Test ผ่าน</div></div></li>
+    <li><span class="box"></span><div><b>9. ETL job (bookmarks, Flex, auto scaling, timeout)</b><div class="dn">ได้ Parquet แบ่ง partition</div></div></li>
+    <li><span class="box"></span><div><b>10. DQ rulesets</b><div class="dn">Score ผ่าน; แจ้งเตือนเมื่อ fail</div></div></li>
+    <li><span class="box"></span><div><b>11. Workflow, triggers, EventBridge</b><div class="dn">Run graph รายวันเป็นสีเขียว</div></div></li>
+    <li><span class="box"></span><div><b>12. Metrics, insights, Spark UI, alarms, budgets</b><div class="dn">ทดสอบการแจ้งเตือนแล้ว</div></div></li>
+    <li><span class="box"></span><div><b>13. Cross-account bucket/KMS policy, SCP/RCP</b><div class="dn">อ่านข้าม account ได้</div></div></li>
+    <li><span class="box"></span><div><b>14. IaC + CI/CD</b><div class="dn">Deploy dev → prod ซ้ำได้</div></div></li>
+    <li><span class="box"></span><div><b>15. Cost review หลัง 1–2 สัปดาห์</b><div class="dn">DPU-hours อยู่ในงบ</div></div></li>
+  </ul>
+
+  <h3>เมื่อไรควรใช้อะไร</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>ความต้องการ</th><th>ตัวเลือกที่ดีที่สุด</th><th>เหตุผล</th></tr>
+    <tr><td>Copy object ข้าม account แบบเดิม ตั้งเวลา และตรวจสอบได้</td><td><b>AWS DataSync</b> (ทางเลือกของโปรเจกต์)</td><td>Managed, incremental, integrity check, ไม่ต้องเขียนโค้ด</td></tr>
+    <tr><td>Copy object ใหม่อย่างต่อเนื่อง</td><td><b>S3 Replication</b> (+ Batch Replication สำหรับของเดิม)</td><td>อัตโนมัติราย object</td></tr>
+    <tr><td>Copy ก้อนใหญ่ครั้งเดียว / re-encrypt</td><td><b>S3 Batch Operations</b></td><td>รองรับปริมาณมาก</td></tr>
+    <tr><td>Transform, แปลง format, partition, catalog, DQ</td><td><b>AWS Glue</b></td><td>Serverless Spark + catalog + DQ + orchestration</td></tr>
+    <tr><td>Transform ด้วย SQL อย่างเดียวบนข้อมูลที่มี catalog</td><td><b>Athena CTAS / INSERT INTO</b></td><td>จ่ายตาม TB ที่สแกน; จำกัด 100 partitions ต่อ CTAS/INSERT</td></tr>
+    <tr><td>งานเล็กต่อไฟล์แบบ event</td><td><b>Lambda</b></td><td>ไม่เกิน 15 นาที; ถูกที่สุดสำหรับไฟล์เล็ก</td></tr>
+    <tr><td>Analyst เตรียมข้อมูลแบบ no-code</td><td><b>DataBrew</b></td><td>Visual recipes</td></tr>
+    <tr><td>Spark/Hadoop ขนาดใหญ่ รันนาน ต้องปรับแต่งเอง</td><td><b>Amazon EMR</b> (EC2/EKS/Serverless)</td><td>ถูกกว่าเมื่อใช้งานต่อเนื่อง; Spot; ควบคุมได้เต็มที่</td></tr>
+    <tr><td>Replicate DB หรือ SaaS</td><td><b>Glue Zero-ETL / DMS</b></td><td>Managed CDC</td></tr>
+  </table></div>
+
+  <h3>ข้อแนะนำสรุป</h3>
+  <div class="grid2">
+    <div class="mini"><div class="ic">🏗️</div><h4>ลำดับการสร้าง</h4><p>role/S3/KMS → crawler → visual job (แปลงเป็น script เก็บใน Git) → bookmarks + partitioning → DQ → workflow + EventBridge → alarms + budgets → IaC</p></div>
+    <div class="mini"><div class="ic">⚙️</div><h4>ค่าเริ่มต้นของ Job</h4><p>Glue 5.0, G.1X, auto scaling (max 10), Flex สำหรับรอบกลางคืน, timeout 120 นาที, retry 0, concurrency 1, bookmarks on, Spark UI, continuous logs, observability metrics</p></div>
+    <div class="mini"><div class="ic">🗂️</div><h4>Data layout</h4><p>Hive-style date partitions + Parquet/Snappy · ใช้ Iceberg ใน curated เมื่อต้องการ upsert, delete (PDPA erasure) หรือ time travel</p></div>
+    <div class="mini"><div class="ic">🇹🇭</div><h4>ก่อน Go-live</h4><p>ยืนยันความพร้อมใช้งานและราคา Glue, Flex, DQ, S3 Tables ใน Region Asia Pacific (Thailand)</p></div>
+  </div>
+</section>
+
+<!-- ================= REFS ================= -->
+<section class="sec reveal" id="refs">
+  <div class="sec-head"><div class="sec-num">📚</div><div><h2>แหล่งอ้างอิง</h2><p>AWS Official Documentation</p></div></div>
+  <div class="card">
+  <ul class="sources">
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html" target="_blank">What is AWS Glue?</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/components-key-concepts.html" target="_blank">AWS Glue components & key concepts</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/create-an-iam-role.html" target="_blank">Create an IAM role for AWS Glue</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/getting-started-access.html" target="_blank">Setting up IAM permissions</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/console-security-configurations.html" target="_blank">Security configurations</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/start-connecting.html" target="_blank">Setting up network access</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/define-database.html" target="_blank">Creating databases</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html" target="_blank">Configuring a crawler</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/crawler-configuration.html" target="_blank">Crawler configuration options</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/crawler-s3-folder-table-partition.html" target="_blank">How a crawler determines partitions</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/glue-connections.html" target="_blank">Connecting to data (Connections)</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/connection-properties.html" target="_blank">Connection properties</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/setup-vpc-for-glue-access.html" target="_blank">Setting up a VPC for JDBC</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/author-job-glue.html" target="_blank">Authoring jobs in Glue Studio</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/edit-jobs-transforms.html" target="_blank">Visual transforms</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/add-job.html" target="_blank">Spark job properties</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html" target="_blank">Job parameters</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-python.html" target="_blank">Programming ETL in Python</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html" target="_blank">Job bookmarks</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/grouping-input-files.html" target="_blank">Reading input files in larger groups</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-partitions.html" target="_blank">Managing partitions for ETL output</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions.html" target="_blank">Interactive sessions</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-magics.html" target="_blank">Interactive session magics</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/develop-local-docker-image.html" target="_blank">Developing locally with Docker</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/trigger-job.html" target="_blank">Starting jobs with triggers</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/workflows_overview.html" target="_blank">Workflows overview</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/starting-workflow-eventbridge.html" target="_blank">Starting a workflow with EventBridge</a></li>
+    <li><a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-glue.html" target="_blank">Step Functions — Run Glue jobs</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/blueprints-overview.html" target="_blank">Blueprints overview</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html" target="_blank">AWS Glue Data Quality</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html" target="_blank">DQDL reference</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-gs-studio.html" target="_blank">Data Quality in Glue Studio</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/add-job-streaming.html" target="_blank">Streaming ETL jobs</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/streaming-tutorial-studio.html" target="_blank">Streaming tutorial (Studio)</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html" target="_blank">Glue Schema Registry</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/monitoring-awsglue-with-cloudwatch-metrics.html" target="_blank">Monitoring with CloudWatch metrics</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-job-insights.html" target="_blank">Job run insights</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-spark-ui.html" target="_blank">Spark UI</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/monitor-observability.html" target="_blank">Observability metrics</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/glue-troubleshooting-errors.html" target="_blank">Troubleshooting errors</a></li>
+    <li><a href="https://aws.amazon.com/glue/pricing/" target="_blank">AWS Glue pricing</a></li>
+    <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/introduction.html" target="_blank">Prescriptive Guidance: Tuning AWS Glue for Spark</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/auto-scaling.html" target="_blank">Auto scaling</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/flex-job.html" target="_blank">Flex execution</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/security.html" target="_blank">Security in AWS Glue</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/encryption-security-configuration.html" target="_blank">Encryption with security configurations</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/glue-resource-policies.html" target="_blank">Resource-based policies</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/cross-account-access.html" target="_blank">Cross-account access</a></li>
+    <li><a href="https://docs.aws.amazon.com/glue/latest/dg/vpc-interface-endpoints.html" target="_blank">Glue interface VPC endpoints</a></li>
+    <li><a href="https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html" target="_blank">AWS Lake Formation</a></li>
+    <li><a href="https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-permissions.html" target="_blank">Lake Formation cross-account</a></li>
+    <li><a href="https://docs.aws.amazon.com/cli/latest/reference/glue/" target="_blank">AWS CLI — glue</a></li>
+    <li><a href="https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/AWS_Glue.html" target="_blank">CloudFormation — AWS::Glue</a></li>
+    <li><a href="https://docs.aws.amazon.com/cdk/api/v2/docs/aws-glue-alpha-readme.html" target="_blank">CDK aws-glue-alpha</a></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html" target="_blank">S3 cross-account bucket permissions</a></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html" target="_blank">S3 Object Ownership</a></li>
+    <li><a href="https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html" target="_blank">KMS — allowing external accounts</a></li>
+    <li><a href="https://docs.aws.amazon.com/datasync/latest/userguide/tutorial_s3-s3-cross-account-transfer.html" target="_blank">DataSync S3 cross-account transfer</a></li>
+  </ul>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  AWS Glue — คู่มือขั้นตอนการทำแบบละเอียด · จัดทำ 2 ธันวาคม 2569 · สำหรับโปรเจกต์ THP-Core / THPOST-AWS-Data<br>
+  ข้อมูลอ้างอิงจากเอกสาร AWS ณ เวลาที่จัดทำ — รายการที่มีป้าย "ตรวจสอบอีกครั้ง" ควรยืนยันกับเอกสารล่าสุดก่อนใช้งานจริง
+</footer>
+
+<button class="totop" id="totop" aria-label="กลับด้านบน">↑</button>
+
+<script>
+/* hero network animation */
+(function(){
+  const c=document.getElementById('net'),x=c.getContext('2d');let W,H,P=[];
+  function rs(){W=c.width=c.offsetWidth*devicePixelRatio;H=c.height=c.offsetHeight*devicePixelRatio;
+    P=Array.from({length:Math.min(90,Math.floor(W*H/26000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,c:['#ff9900','#b17cff','#1fd1b2','#3fa9ff'][Math.floor(Math.random()*4)]}));}
+  function f(){x.clearRect(0,0,W,H);const d=140*devicePixelRatio;
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dd=Math.hypot(a.x-b.x,a.y-b.y);
+      if(dd<d){x.strokeStyle='rgba(180,170,255,'+(1-dd/d)*.25+')';x.lineWidth=1;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();}}
+    for(const p of P){x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.2*devicePixelRatio,0,7);x.fill();}
+    requestAnimationFrame(f);}
+  addEventListener('resize',rs);rs();f();
+})();
+
+/* reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.06});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* scroll spy + progress + to top */
+const links=[...document.querySelectorAll('nav.toc a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const bar=document.getElementById('readbar'),tt=document.getElementById('totop');
+addEventListener('scroll',()=>{
+  const y=scrollY+120;let k=0;secs.forEach((s,i)=>{if(s&&s.offsetTop<=y)k=i});
+  links.forEach((a,i)=>a.classList.toggle('active',i===k));
+  const h=document.documentElement;bar.style.width=(scrollY/(h.scrollHeight-h.clientHeight)*100)+'%';
+  tt.classList.toggle('show',scrollY>600);
+});
+tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
+/* copy buttons */
+document.querySelectorAll('.code .copy').forEach(b=>b.onclick=()=>{
+  const t=b.closest('.code').querySelector('pre').innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='คัดลอกแล้ว ✓';setTimeout(()=>b.textContent='คัดลอก',1500)}).catch(()=>{b.textContent='คัดลอกไม่ได้'});
+});
+
+/* tabs */
+document.querySelectorAll('.tabs').forEach(t=>{
+  const bs=t.querySelectorAll('.tb button'),ps=t.querySelectorAll('.pane');
+  bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.classList.remove('on'));ps.forEach(x=>x.classList.remove('on'));b.classList.add('on');ps[i].classList.add('on');});
+});
+
+/* checklist */
+(function(){
+  const items=[...document.querySelectorAll('#ck li')],key='glue-guide-ck';let st=[];
+  try{st=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}
+  function up(){const n=items.filter(i=>i.classList.contains('done')).length;
+    document.getElementById('ckFill').style.width=(n/items.length*100)+'%';document.getElementById('ckTxt').textContent=n+' / '+items.length;
+    try{localStorage.setItem(key,JSON.stringify(items.map(i=>i.classList.contains('done'))))}catch(e){}}
+  items.forEach((li,i)=>{if(st[i])li.classList.add('done');li.onclick=()=>{li.classList.toggle('done');up();}});up();
+})();
+
+/* cost calculator */
+(function(){
+  const $=id=>document.getElementById(id);
+  function calc(){const dpu=+$('cWt').value,w=+$('cW').value,m=Math.max(1,+$('cM').value),r=+$('cR').value;
+    $('vW').textContent=w;$('vM').textContent=m;$('vR').textContent=r;
+    const dh=dpu*w*m/60,s=dh*0.44,f=dh*0.29;
+    $('oD').textContent=dh.toFixed(2);$('oS').textContent='$'+s.toFixed(2);$('oF').textContent='$'+f.toFixed(2);
+    $('oMF').textContent='$'+(f*r).toLocaleString('en-US',{maximumFractionDigits:2})+' / เดือน';
+    $('bS').style.height='100%';$('bF').style.height=(0.29/0.44*100)+'%';
+    $('bS').title='$'+(s*r).toFixed(2);}
+  ['cWt','cW','cM','cR'].forEach(i=>$(i).addEventListener('input',calc));calc();
+})();
+</script>
+</body>
+</html>
